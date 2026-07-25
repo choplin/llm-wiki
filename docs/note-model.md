@@ -26,6 +26,8 @@ Why it was dropped is recorded below.
 > An llm-wiki note is fixed by **one reserved axis — Scope — and nothing
 > else**; what keeps the KB high-signal is **distill, a first-class process**
 > that continuously reworks notes and leaves its footprint in frontmatter.
+> **Sources** preserve the evidence needed to verify that work, but remain
+> metadata rather than a second axis.
 > Everything else (a note's "kind", its topics) is a **free layer** the
 > operation decides, not part of the reserved model.
 
@@ -73,7 +75,8 @@ permanent concern). Closing is a deliberate, external act, so convention suffice
 
 "No stored structural metadata" is about *structural indexes* (registry, root
 note, index file) and *concern status* — a note's own frontmatter **distill
-footprint** (below) is not structural metadata and is allowed.
+footprint** and **source locators** (below) are not structural metadata and are
+allowed.
 
 ## Distill — the first-class process (why Lifecycle was dropped)
 
@@ -89,7 +92,7 @@ purpose-specific primitives, run when judged useful (no on-save trigger):
 | Primitive | Purpose |
 |---|---|
 | `consolidate` | Merge notes covering the same thing; absorb orphans; resolve duplication. Source notes are always deleted (history lives in git). |
-| `refresh` | Revisit notes `distilled` least recently; update or confirm them. |
+| `refresh` | Revisit notes `distilled` least recently; verify them against their sources, then update, confirm, or archive them. |
 | `split` | Break an oversized note into linked, self-contained notes. Source note is always deleted. |
 
 *What to select* — by tag, time cohort, orphans, staleness, size, contradiction
@@ -105,6 +108,123 @@ once. Verified zk behavior (0.15.5): custom frontmatter fields surface in
 filter/sort on them, and `--created`/`--modified` read filesystem timestamps —
 so footprint-based selection runs through `zk list -f json` + jq (baked into
 the `scan` verb).
+
+## Sources — evidence locators, not a classification axis
+
+A note needs a durable way back to the material from which its claims were
+written. Without that path, `refresh` can only compare the note with the
+agent's current assumptions. It cannot detect details lost during the original
+capture or distinguish a changed source from a mistaken summary.
+
+Every new note therefore carries a `sources` field. A **source locator** is an
+address that can be reopened during `refresh`; it is not proof that the note is
+correct. Capture records locators already present in the working context. It
+does not search for additional evidence, classify source types, or assess
+source quality. This preserves "capture is dumb": recording a locator loses no
+known information and adds no judgment.
+
+`sources` is a YAML list of strings:
+
+```yaml
+sources:
+  - src/raft/election.go@4f8c2d6f3a9b7c1e5d0a6b8c2f4e7d9a1c3b5e6f
+  - https://github.com/example/project/pull/42
+  - https://example.com/specification
+```
+
+Each entry names the smallest stable artifact that can be opened directly:
+
+- A file in the note's repository uses a repository-relative path.
+- A pull request, issue, specification, or other web resource uses a complete
+  URL.
+- Free-form descriptions such as `the code` or `the conversation` are not
+  locators. A conversation counts only when it has a durable URL or has been
+  recorded in another addressable artifact.
+- The list does not carry a `kind`; the locator syntax already determines how
+  to open it, and adding a type would introduce capture-time classification.
+
+As custom frontmatter, `sources` has the same zk 0.15.5 limitation as the
+distill footprint: zk exposes it through `.metadata` in JSON output but cannot
+filter or sort on it natively. Any source-oriented query must therefore use
+`zk list -f json` plus jq or a verb built on that mechanism.
+
+### Versioned repository sources
+
+A committed repository source is pinned to the full commit SHA that contains
+the content used by the note:
+
+```yaml
+sources:
+  - path/to/file@<full-commit-sha>
+```
+
+The pinned version is the fidelity baseline, while the same path at the current
+revision is the currency target. `refresh` reads both: the baseline reveals
+whether the note represented its evidence faithfully, and the current revision
+reveals whether the relevant facts have changed.
+
+A path without a SHA is a floating locator. It is allowed when no commit
+truthfully represents the content that was read, such as an uncommitted working
+tree. For external resources, an immutable or versioned URL is preferred when
+one already exists, but capture does not create snapshots merely to make a URL
+immutable.
+
+The pin represents the version against which the current note was last
+validated, not an immutable record of its first capture. After a successful
+`refresh`, the pin advances to the current commit. Earlier pins remain
+recoverable from the note's Git history.
+
+### Empty, absent, and unreachable sources
+
+These three states have different meanings:
+
+| State | Meaning |
+|---|---|
+| `sources` absent | Legacy note whose provenance has not been assessed. |
+| `sources: []` | No durable locator was available when the note was captured or last assessed. |
+| Locator unreachable at the current target | The source context changed and requires investigation. |
+
+An empty list is valid. It records that source-based verification is not
+available; it does not make a design decision, observation, or other
+source-less note invalid. Keeping the empty list explicit also prevents capture
+from inventing a citation to satisfy the schema.
+
+An unreachable locator is not silently removed. A deleted or moved repository
+path, or an unavailable external resource, is a currency signal. The historical
+version may still support the original note, but the current source context
+must be resolved before the note can be called refreshed.
+
+### Source-backed refresh
+
+`refresh` applies the following verification contract:
+
+1. Resolve every locator. For a pinned repository source, read both the pinned
+   version and the current version; for a floating path or URL, read the current
+   target.
+2. Compare the note's material claims with those sources. Determine whether
+   each claim remains supported, is unaffected by source changes, is
+   contradicted or stale, or cannot be verified.
+3. Resolve the result. Keep a supported note, update a stale note, archive a
+   note that is inaccurate or replaced, and investigate a moved, deleted, or
+   otherwise unavailable source.
+4. Only after the material claims are resolved, advance `distilled`,
+   `distill_count`, and any repository source pins. Set `updated` only when the
+   note's content changes.
+
+A note with `sources: []` cannot complete source-backed refresh through a
+reread of its own body. If `refresh` discovers durable evidence, it adds the
+locator and verifies the note. If no evidence can be established, it may still
+edit or reorganize the note, but it does not advance the distill footprint on
+the strength of that reread alone.
+
+For a legacy note with no `sources` key, `refresh` first assesses provenance.
+It adds recoverable locators, or writes `sources: []` when no durable locator
+can be recovered. The latter records the assessment but does not by itself
+count as successful source verification.
+
+This decision fixes the note-model contract only. Updating the note template,
+capture behavior, scan output, and refresh procedure belongs to the follow-up
+implementation.
 
 ## Archive — retirement is a location, not a tag
 
