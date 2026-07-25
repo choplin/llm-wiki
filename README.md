@@ -129,6 +129,10 @@ The full model and the reasoning behind it: [docs/note-model.md](docs/note-model
 | `llm-wiki-overview` | Overview a theme from the graph; keep any optional curated hub + front-door note |
 | `llm-wiki-base` | Shared model the other skills delegate to: notebook location, note model, the verb command surface, gap-log |
 
+Initialization and config updates are deliberate `llm-wiki-init` operations.
+The note-operation skills never run setup implicitly; they stop and direct the
+user to `llm-wiki-init` when the llm-wiki aliases have not been deployed.
+
 ## Human CLI reference
 
 After setup, run these from any directory as `zk <verb> [args]`. Setup registers

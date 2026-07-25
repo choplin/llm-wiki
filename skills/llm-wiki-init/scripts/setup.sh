@@ -15,10 +15,10 @@
 # the *model* — what the verbs mean and when to use them; this skill holds the
 # payload and deploys it.
 #
-# The llm-wiki operation skills run it (via
-# `bash "<llm-wiki-init>/scripts/setup.sh"`) before any read/write, and a human
-# runs it directly after a `git pull` to redeploy — llm-wiki-init's SKILL.md is
-# the front door for that.
+# Only llm-wiki-init runs this script. Operation skills validate that the
+# deployed aliases exist and stop with an initialization instruction when they
+# do not. A human invokes llm-wiki-init after a `git pull` when a deliberate
+# redeploy is wanted.
 #
 # IDEMPOTENT by construction: it does not diff or patch, it overwrites every
 # artifact on every run, so any number of runs converges to the same state.

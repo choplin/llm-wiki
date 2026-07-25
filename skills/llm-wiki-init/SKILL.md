@@ -12,8 +12,8 @@ description: >-
   "initialize the wiki", "update the llm-wiki config", "redeploy the wiki verbs",
   "llm-wikiをセットアップ / 初期化 / 設定を更新". Should NOT trigger for reading,
   writing, or maintaining notes (use llm-wiki-capture / -retrieve / -distill /
-  -overview) — those already run setup themselves; this skill is the standalone
-  front door when no note operation is involved.
+  -overview). Those operations require a prior initialization and never run
+  setup themselves.
 allowed-tools: Read, Bash
 user-invocable: true
 ---
@@ -36,9 +36,10 @@ source of truth:
 can corrupt an artifact in transit. **llm-wiki-base** holds the complementary
 half: what the verbs *mean* and when to use them.
 
-The operation skills already run this setup on every use; this skill exists for
-the **standalone** case: a first install, or forcing a config refresh after the
-skills were updated, without touching any note.
+This skill is the **only setup entry point**. Invoke it for a first install or
+to force a config refresh after the skills were updated. Operation skills only
+check that the llm-wiki aliases are present; they never invoke this skill or its
+setup script.
 
 ## Steps
 
@@ -67,6 +68,6 @@ skills were updated, without touching any note.
    files are deployed but deliberately inactive until the user sources the
    bash or zsh artifact; setup never edits a shell startup file.
 
-Setup does **not** create or reindex notes — it only provisions config. For note
-operations, use the capture / retrieve / distill / overview skills (which apply
-this same setup themselves before reading or writing).
+Setup does **not** create or reindex notes — it only provisions config. After it
+has completed, use the capture / retrieve / distill / overview skills for note
+operations.

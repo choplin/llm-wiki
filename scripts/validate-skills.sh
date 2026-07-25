@@ -18,6 +18,20 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
+operation_skill_files=(
+  skills/llm-wiki-base/SKILL.md
+  skills/llm-wiki-capture/SKILL.md
+  skills/llm-wiki-distill/SKILL.md
+  skills/llm-wiki-overview/SKILL.md
+  skills/llm-wiki-retrieve/SKILL.md
+)
+implicit_setup_pattern='(bash|sh) .*scripts/setup\.sh|Every llm-wiki skill runs that setup first|run its Setup|Setup resolves|Setup \+ scope'
+if grep -En "$implicit_setup_pattern" "${operation_skill_files[@]}"; then
+  printf '%s\n' \
+    'error: llm-wiki operation skills must not run setup implicitly' >&2
+  exit 1
+fi
+
 args=(check --strict --allow-extra-frontmatter)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   args+=(--emit-annotations)

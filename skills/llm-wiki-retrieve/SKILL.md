@@ -20,9 +20,10 @@ user-invocable: true
 Find and reach the right note(s) without a full-text grep + whole-file read.
 Cheap first, expand only what matters.
 
-Apply **llm-wiki-base** first (Setup resolves `$wiki`). This skill is **pull-only
-reach**: it answers "given I need X, how do I get to it," not "when should I
-recall" — no proactive surfacing.
+Apply **llm-wiki-base** first to resolve `$wiki` and verify that llm-wiki is
+initialized. This skill never runs setup. It is **pull-only reach**: it answers
+"given I need X, how do I get to it," not "when should I recall" — no proactive
+surfacing.
 
 ## Two-stage reach
 
