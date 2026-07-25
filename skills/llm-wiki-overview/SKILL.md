@@ -26,7 +26,8 @@ layered on top — *not* part of the reserved model, and *not* a note type. Ther
 no `moc` tag: a hub is just a structure file named `_*.md`, which the `_`-prefix
 convention keeps out of reach.
 
-Apply **llm-wiki-base** first (Setup resolves `$wiki`).
+Apply **llm-wiki-base** first to resolve `$wiki` and verify that llm-wiki is
+initialized. This skill never runs setup.
 
 ## Produce an overview of a theme
 

@@ -22,7 +22,8 @@ Distill is the KB's **first-class process**: notes are born reasonably shaped
 KB high-signal is continuously *reworking* it. This skill owns the judgment
 half: which primitive to run, on what, and when. The model (primitives'
 semantics, the frontmatter footprint contract, archive, close-concern) is
-defined in **llm-wiki-base** — apply it first (Setup resolves `$wiki`).
+defined in **llm-wiki-base** — apply it first to resolve `$wiki` and verify that
+llm-wiki is initialized. This skill never runs setup.
 
 ## Select what to distill (an operating judgment, not a flow)
 

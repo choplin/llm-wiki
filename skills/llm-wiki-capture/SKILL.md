@@ -21,19 +21,21 @@ user-invocable: true
 Write knowledge into the KB as a note. Fast, no heavy shaping — the goal is to
 not lose it and to make it reachable.
 
-Apply **llm-wiki-base** first: run its Setup (resolve `$wiki`, create the
-notebook if missing) and resolve the current concern's scope directory `$scope`
-(repo-name, or `global`). This skill handles only the capture half — it drops a
-note into the current concern and does **not** classify it or give it any
-maturity state.
+Apply **llm-wiki-base** first: resolve `$wiki`, verify that llm-wiki is already
+initialized, and resolve the current concern's scope directory `$scope`
+(repo-name, or `global`). This skill never initializes or updates the notebook.
+It handles only the capture half — it drops a note into the current concern and
+does **not** classify it or give it any maturity state.
 
 ## Steps
 
-1. **Setup + scope** — per llm-wiki-base. In a git repo the scope derives
-   automatically (`<repo-name>/`). Outside one — non-dev or cross-cutting work —
-   there is no automatic source: **propose** a concern from the session context and
-   **confirm it with the user**, then ensure `mkdir -p "$wiki/$scope"`. Resolving the
-   locator is not classification; the note is still a dumb drop.
+1. **Readiness + scope** — per llm-wiki-base. Stop and direct the user to
+   llm-wiki-init if the readiness check fails; never run setup here. In a git
+   repo the scope derives automatically (`<repo-name>/`). Outside one — non-dev
+   or cross-cutting work — there is no automatic source: **propose** a concern
+   from the session context and **confirm it with the user**, then ensure
+   `mkdir -p "$wiki/$scope"`. Resolving the locator is not classification; the
+   note is still a dumb drop.
 
 2. **Avoid duplication (reach before writing).** Search for an existing note on
    the same thing before creating a new one:

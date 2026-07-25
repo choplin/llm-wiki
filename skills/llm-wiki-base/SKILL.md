@@ -10,9 +10,9 @@ description: >-
   The deployable artifacts themselves (config.toml verb aliases, note template,
   walk.sh) and the setup script that installs them live in llm-wiki-init.
   llm-wiki-capture / -retrieve / -distill / -overview delegate here to resolve
-  the notebook and apply the model before reading or writing. Use this skill when
-  another llm-wiki skill asks to resolve the notebook or apply the KB model. Not
-  typically invoked on its own.
+  and validate the notebook and apply the model before reading or writing. Use
+  this skill when another llm-wiki skill asks to resolve the notebook or apply
+  the KB model. Not typically invoked on its own.
 ---
 
 # llm-wiki — Shared Model
@@ -37,7 +37,7 @@ the right note on demand (query + link traversal). It does **not** decide *when*
 to recall or proactively *surface* notes — that is the memory layer's job.
 llm-wiki is pulled; it never pushes.
 
-## Notebook Location & Setup (MUST run before any read/write)
+## Notebook Location & Readiness (MUST check before any read/write)
 
 The notebook is a single zk notebook at:
 
@@ -48,19 +48,35 @@ wiki="${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki"
 **This skill holds the model; llm-wiki-init holds the payload.** The deployable
 artifacts — the zk `config.toml` (the verb `[alias]` block), the note template,
 and the human-only `walk.sh` — are files under **llm-wiki-init**
-(`assets/`, `scripts/`), and its `scripts/setup.sh` installs them into the
-notebook. Every llm-wiki skill runs that setup first. It is **idempotent** (it
-overwrites every artifact on each run, never diffs), so re-running is always
-safe and is exactly how an existing notebook picks up new aliases after a
-`git pull`.
+(`assets/`, `scripts/`), and its `scripts/setup.sh` deliberately installs them
+into the notebook. Operation skills **never run that setup**: initialization and
+config updates are separate user-invoked acts owned by llm-wiki-init.
+
+Before any read or write, resolve `$wiki` and verify that the llm-wiki verb
+surface has been deployed. A bare `zk init` creates `.zk/config.toml` but has no
+llm-wiki aliases, so file existence alone is not a sufficient check:
 
 ```sh
-# Resolve the llm-wiki-init skill's directory (the agent resolves it to wherever
-# that skill is loaded from), then run setup. setup.sh self-locates its own
-# assets, needs no other input, and prints the notebook path.
-bash "$llm_wiki_init_dir/scripts/setup.sh"
-wiki="${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki"   # for the verb calls below
+if ! command -v zk >/dev/null 2>&1; then
+  printf '%s\n' \
+    'zk is required. Install it first (for example: brew install zk).' >&2
+  exit 127
+fi
+
+wiki="${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki"
+if [ ! -d "$wiki/.zk" ] ||
+  ! zk -W "$wiki" config --list aliases --quiet | grep -qx 'scan'; then
+  printf '%s\n' \
+    'llm-wiki is not initialized. Invoke the llm-wiki-init skill, then retry.' >&2
+  exit 1
+fi
 ```
+
+If this check fails, **stop the operation** and give the printed instruction to
+the user. Do not invoke llm-wiki-init or its setup script on the user's behalf.
+Without this check, zk 0.15.5 fails later with the opaque
+`zk: error: unexpected argument scan`; a missing notebook also emits repeated
+path-not-found warnings.
 
 The verbs it installs — `scan` / `find` / `show` / `links` / `tags` / `graph` /
 `new` / `archive` / `reindex` / `walk` / `browse` / `help` — are documented in
@@ -73,10 +89,9 @@ unlike a no-value global flag, does not break alias resolution. The verbs bake
 in `--no-input` and (for `new`) `-p`, so those flags never appear at a call site
 again.
 
-> Setting up or updating llm-wiki as a deliberate act (first install, or a
-> forced config refresh after pulling new skill versions) is the
-> **llm-wiki-init** skill itself — invoke it directly instead of hand-running
-> the script.
+> Setting up or updating llm-wiki is a deliberate **llm-wiki-init** act: first
+> install it once, and invoke it again when a config refresh is wanted after
+> pulling new skill versions.
 
 ## Note Model
 
@@ -236,8 +251,8 @@ zk -W "$wiki" tags        # the live keyword index (JSONL)
 ## Verb surface — the one command surface
 
 Every KB read and every mechanical write/maintenance runs through a **verb** (the
-`[alias]` block written at Setup). The verbs are the **single source of truth** for
-these mechanics — no skill inlines a raw `zk list …` / `index` again.
+`[alias]` block deployed by llm-wiki-init). The verbs are the **single source of
+truth** for these mechanics — no skill inlines a raw `zk list …` / `index` again.
 Call one as `zk -W "$wiki" <verb> [args]`; read verbs emit JSON so the agent can
 parse them (`find` is the human-readable presenter over `scan`). Reads stay
 **pull-only** — reaching a note, never surfacing one. Reach and aggregate verbs
@@ -318,14 +333,14 @@ printf -- '- %s — <what was awkward> — <what would have helped>\n' "$(date +
 
 `_gaps.md` and any other plumbing note (a home/index, a scratch hub) are kept out
 of reach noise by the **`_`-prefixed filename convention** — the
-`ignore = ["**/_*.md"]` set at Setup drops every `_*.md` (at any depth) from the
-index and from reach. Name any structural or plumbing file `_<name>.md`; no marker
-tag is needed.
+`ignore = ["**/_*.md"]` deployed by llm-wiki-init drops every `_*.md` (at any
+depth) from the index and from reach. Name any structural or plumbing file
+`_<name>.md`; no marker tag is needed.
 
 ## Delegation
 
-Other llm-wiki skills apply this skill first (run Setup + resolve `$scope`),
-then do their half:
+Other llm-wiki skills apply this skill first (resolve `$wiki`, verify readiness,
+and resolve `$scope` when needed), then do their half:
 
 - **llm-wiki-capture** — drop a note into the current concern (no maturity
   state), link it in.
@@ -337,6 +352,6 @@ then do their half:
   keep any curated hub / front-door note (an optional consumer-layer structure,
   named `_*.md` so it stays out of reach — not a reserved axis).
 
-If `zk` is not on PATH, stop and tell the user to install it
-(`brew install zk` / see the zk repo) — it is an essential, irreplaceable
-capability for this family.
+The dependency check above distinguishes a missing `zk` executable from an
+uninitialized notebook. zk is an essential, irreplaceable capability for this
+family.
