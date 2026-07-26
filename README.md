@@ -2,312 +2,227 @@
 
 > Super tiny LLM wiki — no engine, just zk.
 
-An agent-maintained knowledge base for reusable working knowledge. Notes stay
-as plain Markdown; humans and agents use the same
-[zk](https://github.com/zk-org/zk) notebook and the same commands.
+llm-wiki gives coding agents a shared, local knowledge base for reusable
+findings and decisions. Notes stay as plain Markdown, and humans and agents use
+the same [zk](https://github.com/zk-org/zk) notebook.
 
 The starting point is
 [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f):
-a wiki an LLM keeps for itself. llm-wiki makes that idea operational as a tiny,
-agent-maintained notebook for knowledge that emerges while work is happening.
+a wiki an LLM keeps for itself. llm-wiki turns that idea into a small set of
+Agent Skills for capturing, retrieving, and maintaining knowledge that emerges
+while work is happening.
 
-![Capture a finding, keep it as Markdown, and retrieve it through zk](docs/media/hero-demo-placeholder.svg)
+## ✨ Why llm-wiki?
 
-> **Demo placeholder.** The storyboard uses dummy knowledge. Replace it with a
-> 15–25 second recording of the same sequence: ask an agent to capture a
-> finding, show the resulting Markdown note, then retrieve it with `zk find`.
+- **Start with skills, not a service.** Once zk and jq are available, install
+  the Agent Skills and initialize the notebook once. There is no llm-wiki
+  service, web UI, or separate agent API to deploy.
+- **Retrieve only what matters.** llm-wiki scans compact metadata first, then
+  expands relevant notes and follows their links only when the task needs more
+  context.
+- **Use it with or without the agent.** Humans and agents read the same Markdown
+  notebook and use the same zk verbs, so the knowledge remains visible and
+  usable outside an agent session.
+- **Improve the wiki, not just inspect it.** Distill changes the knowledge base
+  by consolidating duplicates, refreshing stale notes, splitting oversized
+  notes, and archiving retired material.
 
-## Why llm-wiki
+A captured finding is immediately available through the human CLI:
 
-| Design choice | What it means |
-|---|---|
-| **No engine** | No llm-wiki service, UI, or agent API. Notes stay in Markdown; zk provides indexing and commands. |
-| **One verb set** | Humans and agents share the same zk commands. There is no second implementation to drift. |
-| **Distill, not just lint** | Maintenance changes the knowledge base: consolidate, refresh, split, archive, and close concerns. |
-
-### Intended use
-
-Use llm-wiki for knowledge that emerges while work is happening:
-
-- decisions and their rationale;
-- reusable findings and patterns;
-- constraints that future sessions should not rediscover.
-
-llm-wiki is not:
-
-- a compiler for a stable source corpus;
-- user-profile or conversation-history storage;
-- a proactive recall system that decides when to surface knowledge.
+```console
+$ zk find "retry"
+Retry policy  #reliability #api  Bound retries to protect the latency budget.
+```
 
 ## 🚀 Quick start
 
-### 1. Install requirements
+The shortest path to a working wiki is: install the dependencies and skills,
+initialize once, then capture and retrieve one finding.
 
-| Requirement | Needed for |
+### 1. Install runtime prerequisites
+
+| Requirement | Purpose |
 |---|---|
-| [zk](https://github.com/zk-org/zk) | All notebook operations |
-| [fzf](https://github.com/junegunn/fzf) | Optional interactive `walk` and `browse` commands |
-| [`skills`](https://github.com/vercel-labs/skills) | Installing the Agent Skills |
+| [zk](https://github.com/zk-org/zk) | Notebook indexing and commands |
+| [jq](https://jqlang.org/) | Structured results used by llm-wiki verbs |
 
-### 2. Install the skills
+[fzf](https://github.com/junegunn/fzf) is optional. Install it only if you want
+the interactive `walk` and `browse` commands.
 
-`-a` selects the target agent:
+### 2. Install the Agent Skills
+
+Run the [`skills`](https://github.com/vercel-labs/skills) installer through
+`npx`; no global CLI installation is required. `-a` selects the agent that
+receives the skills:
 
 ```bash
-skills add choplin/llm-wiki --skill '*' -a claude-code -g -y
+npx skills add choplin/llm-wiki --skill '*' -a claude-code -g -y
 ```
 
-### 3. Initialize the notebook
+To install from a local checkout instead:
 
-Ask your agent:
+```bash
+npx skills add ./skills --skill '*' -a claude-code -g -y
+```
+
+`npx` is needed only for installation and updates; it is not a runtime
+dependency of llm-wiki.
+
+### 3. Initialize llm-wiki
+
+Ask the agent:
 
 > Initialize llm-wiki.
 
-Initialization is explicit and idempotent. It creates or refreshes the notebook
-at `${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/` and installs:
+Initialization is explicit and idempotent. Success is reported as:
 
-- the note template;
-- the zk aliases;
-- the default-notebook configuration when no global zk config exists;
-- the interactive commands;
-- the shell-completion files.
-
-### 4. Try the core workflows
-
-| Goal | Ask your agent |
-|---|---|
-| Save a finding | “Capture this into the wiki.” |
-| Retrieve knowledge | “What does the wiki know about X?” |
-| Maintain quality | “Distill the wiki.” |
-| Survey a topic | “Give me an overview of X from the wiki.” |
-
-The same notebook is available directly from the terminal:
-
-```bash
-zk find "raft"      # title · tags · snippet
-zk walk "raft"      # interactive link walker
-zk help             # llm-wiki command reference
+```text
+llm-wiki notebook ready at <data-directory>/llm-wiki
 ```
 
-![Dummy zk browse screen with title and tag filtering plus a Markdown preview](docs/media/cli-browse-placeholder.svg)
+The default location is
+`${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/`. Initialization installs the
+note template, zk aliases, interactive commands, and optional shell-completion
+files. It does not create notes.
 
-> **Screenshot placeholder.** This mock uses dummy notes to show the intended
-> `zk browse` experience: filter by title and `#tag`, select a result, and
-> inspect its Markdown preview. Replace it with a real terminal capture when
-> the demo notebook is ready.
+If no global zk configuration exists, initialization also registers llm-wiki
+as the default notebook. An existing global configuration is preserved.
+
+### 4. Capture and retrieve a finding
+
+Ask the agent to save a real finding from the current task:
+
+> Capture this finding into the wiki: retries are bounded to protect the
+> latency budget.
+
+Then retrieve it:
+
+> What does the wiki know about the retry policy?
+
+The note is stored under the current Git repository's scope, tagged and linked
+to related notes, and returned by the retrieval request. You can verify the
+same result yourself:
+
+```bash
+zk find "retry"
+```
+
+If you already had a global zk configuration, select the notebook explicitly:
+
+```bash
+zk -W "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki" find "retry"
+```
+
+Outside a Git repository, the agent proposes a scope and asks you to confirm it
+before writing.
 
 ## Everyday workflows
 
-| Workflow | Input | Result |
+Each workflow has one job and an explicit result.
+
+| Workflow | Ask the agent | Result |
 |---|---|---|
-| **Capture** | A reusable finding or decision | A scoped, linked, tagged note |
-| **Retrieve** | A question or topic | Matching notes, expanded and traversed as needed |
-| **Distill** | A scope, tag, age cohort, or quality signal | Consolidated, refreshed, split, or archived notes |
-| **Overview** | A theme | A graph-based synthesis, optionally saved as a curated hub |
+| **Capture** | “Capture this into the wiki.” | A scoped, tagged, linked note |
+| **Retrieve** | “What does the wiki know about X?” | Relevant notes expanded and traversed on demand |
+| **Distill** | “Distill the wiki.” | Notes consolidated, refreshed, split, or archived |
+| **Overview** | “Give me an overview of X from the wiki.” | A synthesis of the theme and its connections |
 
-All retrieval is pull-only. llm-wiki answers explicit requests; it does not
-inject notes into unrelated work.
+Retrieval is pull-only: llm-wiki answers explicit requests and does not inject
+notes into unrelated work.
 
-## 🧭 Knowledge model
+## 🧭 How the knowledge model works
 
-![Directory scope, wikilinks and tags, and distill maintenance in the llm-wiki knowledge model](docs/media/knowledge-model.svg)
+llm-wiki keeps structure small enough to see and edit directly.
 
-### Structure
+![The llm-wiki model: directory scope, wikilinks and tags, then distill maintenance](docs/media/knowledge-model.svg)
 
-| Element | Representation | Contract |
+| Concern | Representation | Why it exists |
 |---|---|---|
-| **Scope** | Directory tree | A note lives under the concern it belongs to. |
-| **Relationship** | `[[wikilink]]` | Links express specific connections between notes. |
-| **Topic** | Free tag | Tags provide loose, many-to-many grouping. |
-| **Retirement** | Root `_archived/` directory | Archived notes remain linkable but leave normal retrieval. |
+| **Scope** | Directory tree | Keeps each note with the repository or bounded effort it belongs to |
+| **Relationship** | `[[wikilink]]` | Records a specific connection between notes |
+| **Topic** | Free tag | Groups related knowledge across scopes |
+| **Retirement** | Root `_archived/` directory | Preserves history without returning it in normal retrieval |
 
-Typical scopes:
+There is no concern registry or maturity-state ladder to synchronize. Note
+quality is maintained through three distill operations:
 
-```text
-<repo>/                   # open-ended concern
-  <bounded-effort>/       # project, branch, or other finite concern
-global/                   # cross-cutting knowledge
-_archived/                # retired notes, with scope paths preserved
-```
+- `consolidate` merges overlapping notes;
+- `refresh` verifies and updates stale knowledge;
+- `split` replaces an oversized note with focused, linked notes.
 
-The directory tree is the structural truth. There is no concern registry,
-stored status, or index note to keep synchronized.
+Read the
+[note model and its design rationale](docs/note-model.md)
+for scope rules, source-backed refresh, archive behavior, and concern closure.
 
-### Distill
+## When llm-wiki fits
 
-Notes have no fleeting-to-permanent maturity ladder. Quality is maintained by
-explicit operations:
+Choose llm-wiki when you want a small, agent-maintained notebook for working
+knowledge and prefer explicit control over automated recall.
 
-| Primitive | Use it to | Source-note outcome |
-|---|---|---|
-| `consolidate` | Merge duplication and absorb useful orphans | Deleted after content and links move to the keeper |
-| `refresh` | Recheck stale knowledge and update or confirm it | Kept, updated, or archived if no longer valid |
-| `split` | Break an oversized note into focused notes | Deleted after replacement notes and links are complete |
-
-Each note records the process in frontmatter:
-
-```yaml
-created: YYYY-MM-DD
-updated: YYYY-MM-DD
-distilled: YYYY-MM-DD
-distill_count: 0
-```
-
-### Archive and concern closure
-
-- `archive` moves a retired note to `_archived/<original-scope>/`.
-- Normal queries exclude `_archived/`.
-- `LLM_WIKI_INCLUDE_ARCHIVED=1` opts into historical retrieval.
-- `close-concern` reviews every note in a bounded concern:
-  - distill reusable knowledge into the parent concern;
-  - archive knowledge worth retaining only as history;
-  - remove everything else with the closed directory.
-
-### Boundary and scale
-
-| llm-wiki stores | llm-wiki does not store |
+| llm-wiki is designed for | Choose another layer for |
 |---|---|
-| Session-derived working knowledge | A raw source corpus to recompile |
-| Reusable findings and decisions | User identities or conversation history |
-| Explicit links, tags, and distill history | Proactive-recall policy |
+| Findings and decisions produced during ongoing work | Compiling a stable source corpus into documentation |
+| Explicit, on-demand retrieval | Proactive recall based on conversation or user state |
+| Local Markdown files managed through zk | A hosted UI, managed database, or shared service |
+| Knowledge scoped to a repository or bounded concern | Team documentation that belongs in the repository itself |
 
-llm-wiki has no measured page-count ceiling. If zk retrieval no longer meets
-the notebook's latency or recall needs, index the same Markdown files with an
-external search layer. The note model does not need to migrate.
+llm-wiki has no measured page-count ceiling. If zk no longer meets the
+notebook's latency or recall needs, the Markdown files can be indexed by an
+external search layer without changing the note model.
 
-The complete design rationale is in
-[docs/note-model.md](docs/note-model.md).
+## Human access
 
-## Agent skills
+When llm-wiki is the configured default notebook, these commands work from any
+directory. Otherwise, add
+`-W "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki"` before the command name.
 
-| Skill | Responsibility |
+| Command | Result |
 |---|---|
-| `llm-wiki-init` | Install or refresh the notebook template, aliases, interactive commands, and completion files |
-| `llm-wiki-capture` | Write a scoped, tagged, linked note without assigning a maturity state |
-| `llm-wiki-retrieve` | Scan, expand, and traverse notes on demand |
-| `llm-wiki-distill` | Consolidate, refresh, split, archive, and close bounded concerns |
-| `llm-wiki-overview` | Synthesize a theme from the graph and optionally maintain a curated hub |
-| `llm-wiki-base` | Define the shared note model, notebook location, command surface, and gap log |
+| `zk find <query>` | Matching titles, tags, and snippets |
+| `zk show <query>` | Full matching notes |
+| `zk links <path>` | Inbound and outbound links |
+| `zk tags` | Topic tags with note counts |
+| `zk walk <query>` | Interactive link traversal; requires fzf |
+| `zk browse [filters…]` | Interactive note picker and preview; requires fzf |
 
-### Setup contract
-
-- Initialization and configuration updates run only through `llm-wiki-init`.
-- Operation skills never run setup implicitly.
-- If aliases are missing, an operation stops and directs the user to initialize
-  or refresh llm-wiki.
-
-## 🔎 Human CLI
-
-Setup registers llm-wiki as zk's default notebook. Run the commands from any
-directory as `zk <verb> [args]`.
-
-### Browse and retrieve
-
-| Verb | Result |
-|---|---|
-| `find <query>` | Matching title, tags, and snippet |
-| `show <query>` | Full body of each match |
-| `links <path>` | Inbound and outbound links; accepts `--recursive --max-distance N` |
-| `tags` | Keyword index |
-| `walk <query>` | Human-only interactive link walker |
-| `browse [filters…]` | Human-only note picker by title and `#tag` |
-
-`links` accepts a note path, not a title. Agents traverse non-interactively with
-`links`; they do not use `walk` or `browse`.
-
-### Agent and maintenance verbs
-
-| Verb | Result |
-|---|---|
-| `scan [filters…]` | Raw JSON note records |
-| `graph [filters…]` | Raw JSON graph |
-| `new` | Create a note from the installed template |
-| `archive <path>…` | Move notes under `_archived/` and reindex |
-| `reindex` | Refresh the zk index |
-
-### Help and archived notes
+Use `zk help` for the human command guide and
+`zk config --list aliases` for the complete configured verb list. Archived
+notes are excluded by default; opt in when investigating history:
 
 ```bash
-zk help                                      # llm-wiki command reference
-zk config --list aliases                     # complete configured alias list
-LLM_WIKI_INCLUDE_ARCHIVED=1 zk find "raft"   # include archived notes
+LLM_WIKI_INCLUDE_ARCHIVED=1 zk find "retry"
 ```
 
-`zk --help` describes native zk commands. `zk help` describes the llm-wiki
-surface.
+## Agent Skills
 
-## Shell completion
+The installed skills divide setup, writing, reading, and maintenance into
+explicit entry points.
 
-Initialization deploys bash and zsh completion files but does not modify shell
-startup files.
-
-### Bash
-
-```bash
-source "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/.zk/completions/llm-wiki.bash"
-```
-
-### Zsh
-
-1. Link the completion under the function name required by its `#compdef`:
-
-   ```zsh
-   mkdir -p ~/.zsh/functions
-   ln -s "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/.zk/completions/llm-wiki.zsh" \
-     ~/.zsh/functions/_zk
-   ```
-
-2. Add the directory to `fpath` before the first `compinit`. Some macOS setups
-   invoke `compinit` from `/etc/zshrc`; put this in `~/.zshenv` when necessary:
-
-   ```zsh
-   fpath=($HOME/.zsh/functions(N-/) $fpath)
-   ```
-
-3. If zsh keeps an old completion dump, remove that dump once and start a new
-   shell.
-
-The integration adds configured llm-wiki aliases and native zk commands to
-`zk <TAB>`. llm-wiki tests and documents bash and zsh.
-
-## Repository layout
-
-```text
-skills/
-  llm-wiki-<name>/
-    SKILL.md
-  llm-wiki-init/
-    assets/
-      config.toml       # zk aliases
-      default.md        # note template
-      global-config.toml  # default-notebook configuration
-      llm-wiki.*        # bash and zsh completion
-    scripts/
-      setup.sh          # idempotent installer
-      walk.sh           # interactive link walker
-docs/
-  media/                # README demos and model diagrams
-  note-model.md         # model and design rationale
-scripts/
-  validate-skills.sh    # strict repository validation
-```
-
-Skill names use the `llm-wiki-` prefix because Agent Skills are installed into
-a flat namespace.
-
-Install from a local checkout:
-
-```bash
-skills add ./skills --skill '*' -a claude-code -g -y
-```
-
-## Development
-
-| Task | Command |
+| Skill | Use it for |
 |---|---|
-| Validate every skill | `./scripts/validate-skills.sh` |
-| Install the pre-push hook | `lefthook install` |
+| `llm-wiki-init` | Initialize the notebook or refresh its installed configuration |
+| `llm-wiki-capture` | Save a reusable finding or decision |
+| `llm-wiki-retrieve` | Reach relevant notes on demand |
+| `llm-wiki-distill` | Consolidate, refresh, split, archive, or close a concern |
+| `llm-wiki-overview` | Synthesize a theme from the note graph |
 
-Validation uses `skill-validator` v1.5.6 in strict mode. The repository permits
-the `user-invocable` frontmatter extension while keeping all other warnings
-fatal.
+Operation skills never initialize or update the notebook implicitly. After
+updating the installed skills, invoke `llm-wiki-init` deliberately when you
+want to deploy new templates, aliases, or completion files.
+
+## Status and limitations
+
+llm-wiki is in initial development. Command names and note contracts may still
+change.
+
+- `zk` and `jq` are required for normal operation.
+- The command surface is verified against zk 0.15.5.
+- `fzf` is required only for the interactive human commands.
+- Retrieval is explicit; llm-wiki does not decide when to recall a note.
+- Initialization does not activate shell completion or modify shell startup
+  files.
+- Completion files are provided for bash and zsh.
+
+## License
+
+[MIT](LICENSE) © 2026 Akihiro Okuno
