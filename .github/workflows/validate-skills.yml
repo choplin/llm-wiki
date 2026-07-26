@@ -27,18 +27,30 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: "1.25.5"
+          cache: false
+
       - name: Install skill-validator
         env:
-          SKILL_VALIDATOR_VERSION: "1.5.6"
-          SKILL_VALIDATOR_SHA256: "c97faee388056023c616e312927faffd07e028bcd76d799e42da612dad7972df"
+          SKILL_VALIDATOR_REVISION: "be8d7501a54468f4ec1fa697c1ea3846fbb0fac6"
+          SKILL_VALIDATOR_SHA256: "dfe492e1ad027d95eb19abc9014660ed6aafa36fcf573dd01a0c2fe1870109d9"
         run: |
-          archive="skill-validator_${SKILL_VALIDATOR_VERSION}_linux_amd64.tar.gz"
-          url="https://github.com/agent-ecosystem/skill-validator/releases/download/v${SKILL_VALIDATOR_VERSION}/${archive}"
+          archive="skill-validator-${SKILL_VALIDATOR_REVISION}.tar.gz"
+          url="https://github.com/choplin/skill-validator/archive/${SKILL_VALIDATOR_REVISION}.tar.gz"
           curl --fail --location --silent --show-error "$url" --output "$RUNNER_TEMP/$archive"
           echo "$SKILL_VALIDATOR_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/skill-validator-bin"
+          mkdir -p "$RUNNER_TEMP/skill-validator-src"
           tar --extract --gzip --file "$RUNNER_TEMP/$archive" \
-            --directory "$RUNNER_TEMP/skill-validator-bin"
+            --directory "$RUNNER_TEMP/skill-validator-src" \
+            --strip-components 1
+          mkdir -p "$RUNNER_TEMP/skill-validator-bin"
+          go build -C "$RUNNER_TEMP/skill-validator-src" \
+            -trimpath \
+            -o "$RUNNER_TEMP/skill-validator-bin/skill-validator" \
+            ./cmd/skill-validator
           echo "$RUNNER_TEMP/skill-validator-bin" >> "$GITHUB_PATH"
 
       - name: Validate skills
