@@ -166,7 +166,7 @@ primitives, run when judged useful (no on-save trigger).
 
 | Primitive | Purpose |
 |-----------|---------|
-| `consolidate` | Merge notes covering the same thing; absorb orphans; resolve duplication. Source notes are always deleted (history lives in git). |
+| `consolidate` | Merge notes whose material claims are compatible; absorb orphans; resolve duplication. Never use it to adjudicate conflicting claims. Source notes are always deleted (history lives in git). |
 | `refresh` | Revisit notes `distilled` least recently; update or confirm them. |
 | `split` | Break an oversized note into linked, self-contained notes. Source note is always deleted. |
 
@@ -198,6 +198,14 @@ verb does this. The old `superseded`/`retired` states collapse into this one
 mechanism; a replaced note's successor is expressed by a **wikilink** in the
 archived note, not by a tag.
 
+- **Duplication versus contradiction.** Notes are duplicates when all material
+  claims can be retained without deciding which note is true; consolidate them.
+  Notes conflict when their claims cannot both hold for the same subject, time,
+  and conditions; refresh both against the available evidence instead. If one
+  is inaccurate or replaced, add a successor wikilink to the supported note and
+  archive the inaccurate or replaced note. If the evidence cannot decide, keep
+  both notes live, link them to each other, and record the unresolved claims in
+  their bodies — never use consolidate's deletion to force a resolution.
 - Archived notes **stay in the index** — slug wikilinks pointing at them keep
   resolving (links only break when a note leaves the index; `ignore` is not
   used for archive precisely because ignore cannot be opted back in).

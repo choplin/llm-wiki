@@ -91,7 +91,7 @@ purpose-specific primitives, run when judged useful (no on-save trigger):
 
 | Primitive | Purpose |
 |---|---|
-| `consolidate` | Merge notes covering the same thing; absorb orphans; resolve duplication. Source notes are always deleted (history lives in git). |
+| `consolidate` | Merge notes whose material claims are compatible; absorb orphans; resolve duplication. It never adjudicates conflicting claims. Source notes are always deleted (history lives in git). |
 | `refresh` | Revisit notes `distilled` least recently; verify them against their sources, then update, confirm, or archive them. |
 | `split` | Break an oversized note into linked, self-contained notes. Source note is always deleted. |
 
@@ -225,6 +225,50 @@ count as successful source verification.
 This decision fixes the note-model contract only. Updating the note template,
 capture behavior, scan output, and refresh procedure belongs to the follow-up
 implementation.
+
+### Contradictory notes
+
+Duplication and contradiction have different boundaries. Two notes are
+duplicates when their material claims can all be retained without deciding
+which note is true; differences in wording, detail, or organization do not make
+them contradictory. They are contradictory when they make claims that cannot
+both hold for the same subject, time, and conditions. A difference caused by an
+unstated time or scope is therefore an apparent contradiction until those
+qualifiers are made explicit.
+
+`consolidate` handles only duplication. A contradictory pair enters
+source-backed `refresh`: compare both notes with their sources, make missing
+qualifiers explicit, and determine which claims remain supported. If one note
+is inaccurate or replaced, add a successor wikilink to the supported note and
+archive the inaccurate or replaced note. A claim that was true only for an
+obsolete time or version is replaced when the note presents it as current; a
+note whose explicit subject is that historical time or version remains a
+distinct supported note.
+
+If qualifiers reveal that the notes describe different subjects, times, or
+conditions, keep them distinct. Consolidate only when they describe the same
+claim set after clarification. If the evidence cannot decide the conflict, add
+reciprocal wikilinks and a brief statement of the unresolved claims and missing
+evidence to both note bodies, then keep both notes live. Those body edits
+advance `updated`, but not `distilled` or `distill_count`, because the refresh
+did not complete. Do not consolidate or archive merely to force a resolution.
+
+No `reconcile` primitive is added. Reconciliation does not define another
+content transformation alongside merge, revisit, and split. It is the
+adjudication performed by source-backed `refresh`, followed by an existing
+outcome: update or confirm a note, or archive a replaced one. Naming it as a
+fourth primitive would duplicate that contract without adding a distinct end
+state or footprint rule.
+
+Contradictions require a semantic selection pass. Bound the cost first by
+choosing a scope, topic tag, or linked neighborhood, read the full bodies in
+that cohort, and compare material claims after aligning their subject, time, and
+conditions. Unlike orphan, staleness, and footprint selection, `scan` can only
+form the cohort; it cannot identify the contradiction. Run this pass when a
+conflict is suspected, while refreshing or closing a relevant concern, or as a
+deliberate periodic review of one high-value cohort. A whole-notebook
+contradiction pass is not a default maintenance step because its cost grows
+with the amount of text that must be read and compared.
 
 ## Archive — retirement is a location, not a tag
 
