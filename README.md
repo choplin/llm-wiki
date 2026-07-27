@@ -27,12 +27,17 @@ while work is happening.
   by consolidating duplicates, refreshing stale notes, splitting oversized
   notes, and archiving retired material.
 
-A captured finding is immediately available through the human CLI:
+Captured findings are immediately available and searchable together through
+the human CLI:
 
 ```console
-$ zk find "retry"
-Retry policy  #reliability #api  Bound retries to protect the latency budget.
+$ zk find "bounded"
+Circuit breaker  #reliability #api  A bounded probe restores traffic after the circuit opens.
+Retry policy  #reliability #api  Bounded retries use [[timeout-budget]] and [[circuit-breaker]].
+Timeout budget  #reliability #latency  A bounded timeout reserves cleanup time in the latency budget.
 ```
+
+![Search across related findings, then open one full Markdown note](docs/media/capture-retrieve-demo.gif)
 
 ## 🚀 Quick start
 
@@ -184,6 +189,8 @@ directory. Otherwise, add
 | `zk tags` | Topic tags with note counts |
 | `zk walk <query>` | Interactive link traversal; requires fzf |
 | `zk browse [filters…]` | Interactive note picker and preview; requires fzf |
+
+![Filter notes by title and tag while previewing the selected Markdown note](docs/media/zk-browse.png)
 
 Use `zk help` for the human command guide and
 `zk config --list aliases` for the complete configured verb list. Archived
