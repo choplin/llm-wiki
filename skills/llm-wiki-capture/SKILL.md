@@ -1,31 +1,33 @@
 ---
 name: llm-wiki-capture
 description: >-
-  Capture a piece of knowledge into the llm-wiki knowledge base (a zk notebook)
-  as a note, so it is not lost and can be reached later. Writes a note into the
-  current concern's scope directory with no classification and no maturity
-  state (reworking is distill's job), tags it with free topical tags, and links
-  it to related existing notes. Use when a valuable finding, decision, or fact
-  surfaces during work and should be kept without deciding where to put it.
-  Triggers on "capture this into the wiki", "save this finding to the KB",
-  "note this in llm-wiki", "remember this in the wiki". Should NOT trigger for
-  shaping/merging notes already captured (use
-  llm-wiki-distill), team-shared repo docs (README/docs/), or transient state for
-  resuming the same session shortly (keep it in session).
+  The write path of the llm-wiki knowledge base (a zk notebook): every new note
+  enters the KB through this skill. Captures a piece of knowledge as a note, so
+  it is not lost and can be reached later — written into the current concern's
+  scope directory with no classification (reworking is distill's job), tagged
+  with free topical tags, and linked to related existing notes. Use whenever
+  knowledge should be saved into the KB: a valuable
+  finding, decision, or fact surfacing during work, whether the user asks
+  ("capture this into the wiki", "save this finding to the KB", "note this in
+  llm-wiki", "remember this in the wiki") or the agent itself judges it worth
+  keeping. Should NOT trigger for shaping/merging notes already captured (use
+  llm-wiki-distill), team-shared repo docs (README/docs/), or transient state
+  for resuming the same session shortly (keep it in session).
 allowed-tools: Read, Write, Edit, Glob, Bash
 user-invocable: true
 ---
 
 # llm-wiki: Capture a Note
 
-Write knowledge into the KB as a note. Fast, no heavy shaping — the goal is to
+Write knowledge into the KB as a note. This skill is the KB's write path —
+every new note enters through capture. Fast, no heavy shaping — the goal is to
 not lose it and to make it reachable.
 
 Apply **llm-wiki-base** first: resolve `$wiki`, verify that llm-wiki is already
 initialized, and resolve the current concern's scope directory `$scope`
 (repo-name, or `global`). This skill never initializes or updates the notebook.
-It handles only the capture half — it drops a note into the current concern and
-does **not** classify it or give it any maturity state.
+It handles only the capture half — it drops the note into the current concern
+as-is, with no classification.
 
 ## Steps
 
@@ -68,9 +70,9 @@ does **not** classify it or give it any maturity state.
      ```
 
 4. **Tag it.** The template seeds `tags: []` — add free topical/domain tags by
-   editing the frontmatter (e.g. `tags: [raft, consensus]`). There is **no
-   maturity state to set** — the template's distill footprint
-   (`created`/`updated`/`distilled: `/`distill_count: 0`) is left as seeded.
+   editing the frontmatter (e.g. `tags: [raft, consensus]`). The template's
+   distill footprint (`created`/`updated`/`distilled: `/`distill_count: 0`) is
+   left as seeded.
 
 5. **Link it in.** Add `[[slug]]` links to related notes found in step 2 (use the
    slug = the target's filename without `.md`, which is not always the title's
@@ -87,8 +89,8 @@ does **not** classify it or give it any maturity state.
 - [ ] Note is under `$wiki/$scope/`, filename is the slugged title — or the
       explicit English `--extra slug` when the title is not plain ASCII (no
       pinyin-style transliterated filename was created).
-- [ ] Carries at least one free topical tag and no maturity state; the distill
-      footprint is as the template seeded it.
+- [ ] Carries at least one free topical tag; the distill footprint is as the
+      template seeded it.
 - [ ] Linked to related existing notes with `[[slug]]` (not `[[Natural Title]]`).
 - [ ] No near-duplicate created — an existing note was extended instead when one
       already covered the topic.

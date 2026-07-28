@@ -1,18 +1,19 @@
 ---
 name: llm-wiki-base
 description: >-
-  Shared model for the llm-wiki skill family — a plain-Markdown knowledge base
-  (KB) that an AI agent builds and maintains through the zk CLI over Bash. Owns
-  the notebook location, the note model (slug filenames, wikilinks, a single
-  reserved axis — Scope, a directory tree of concerns — with distill as the
-  first-class process, archive as a location, and note kind left to free tags),
-  the reach (pull-only query/traverse) command surface, and the gap-log habit.
-  The deployable artifacts themselves (config.toml verb aliases, note template,
-  walk.sh) and the setup script that installs them live in llm-wiki-init.
-  llm-wiki-capture / -retrieve / -distill / -overview delegate here to resolve
-  and validate the notebook and apply the model before reading or writing. Use
-  this skill when another llm-wiki skill asks to resolve the notebook or apply
-  the KB model. Not typically invoked on its own.
+  Shared model and mechanics reference for the llm-wiki skill family — a
+  plain-Markdown knowledge base (KB) operated through the zk CLI over Bash.
+  Explains the system: the notebook location and readiness check, the note
+  model (slug filenames, wikilinks, a single reserved axis — Scope, a directory
+  tree of concerns — with distill as the first-class process, archive as a
+  location, and note kind left to free tags), the verb surface every operation
+  runs through, and the gap-log habit. The deployable artifacts themselves
+  (config.toml verb aliases, note template, walk.sh) and the setup script that
+  installs them live in llm-wiki-init. Every KB operation belongs to an
+  operation skill — llm-wiki-capture writes, -retrieve reads, -distill reworks,
+  -overview synthesizes — and each of those applies this skill first to resolve
+  the notebook and the model. Use this skill when another llm-wiki skill asks
+  for the shared model.
 ---
 
 # llm-wiki — Shared Model
@@ -21,6 +22,12 @@ llm-wiki is a **plain-Markdown knowledge base an AI agent operates via the
 [zk](https://github.com/zk-org/zk) CLI**. The agent is the primary reader and
 writer; there is no GUI in the loop. The KB is an explicit, visible,
 git-versionable asset — retention is exactly what is written to files.
+
+**This skill is the model, not an operation.** It explains how the KB works and
+documents the mechanics; every actual KB operation is an operation skill's job:
+**llm-wiki-capture** is the write path, **llm-wiki-retrieve** the read path,
+**llm-wiki-distill** the rework path, **llm-wiki-overview** the bird's-eye
+view. Each of them applies this skill first, then adds its own judgment.
 
 The KB is a **vessel**, judged by three properties:
 
@@ -148,7 +155,7 @@ mkdir -p "$wiki/$scope"   # `zk new <dir>` does NOT create the directory itself
 - Repo-specific notes → `<repo-name>/`. A bounded concern under a repo (e.g. a
   branch) → `<repo-name>/<bounded>/`. Cross-cutting, concern-less → `global/`.
 - **Capture is dumb:** it drops a note into *the current concern*, `mkdir -p` on
-  demand, with **zero classification and no maturity state**. "This is actually
+  demand, with **zero classification**. "This is actually
   a broader idea" is deferred to distill — never decided at capture time.
 - Non-dev / cross-cutting work has no automatic source, so the **agent proposes** a
   concern name from the session's context and **confirms it with the user** before
@@ -292,7 +299,9 @@ zk -W "$wiki" tags                              # the live keyword index (JSONL 
 zk -W "$wiki" graph                             # whole-notebook link graph (JSON)
 LLM_WIKI_INCLUDE_ARCHIVED=1 zk -W "$wiki" scan -m "<query>"   # opt in to archived notes (any verb)
 
-# Write / maintenance. The prescribed flags (-i -p, >/dev/null) are baked in:
+# Write / maintenance — the mechanics behind the write-side operation skills
+# (llm-wiki-capture drives `new`; llm-wiki-distill drives `archive`; every
+# write ends with `reindex`). The prescribed flags (-i -p, >/dev/null) are baked in:
 printf '%s' "<body>" | zk -W "$wiki" new "<scope>" --title "<Title>"   # create; prints path
 printf '%s' "<body>" | zk -W "$wiki" new "<scope>" --title "<日本語タイトル>" --extra slug="<english-kebab-slug>"   # non-ASCII title: explicit English slug (required)
 zk -W "$wiki" archive "<scope>/<slug>.md" …     # retire: move to _archived/<scope>/, reindex
@@ -362,8 +371,8 @@ depth) from the index and from reach. Name any structural or plumbing file
 Other llm-wiki skills apply this skill first (resolve `$wiki`, verify readiness,
 and resolve `$scope` when needed), then do their half:
 
-- **llm-wiki-capture** — drop a note into the current concern (no maturity
-  state), link it in.
+- **llm-wiki-capture** — the write path: every new note enters the KB here.
+  Drops it into the current concern and links it in.
 - **llm-wiki-retrieve** — reach notes on demand via the command surface above.
 - **llm-wiki-distill** — run the distill primitives (consolidate / refresh /
   split), archive retired notes, drive close-concern when a bounded concern
