@@ -247,14 +247,25 @@ zk -W "$wiki" tags        # the live keyword index (JSONL)
 
 ### Filenames & links (verified zk behavior — do not deviate)
 
-- `filename = {{slug title}}` → a note titled "Raft leader election" becomes
-  `raft-leader-election.md`.
+- The filename is the title's slug by default: a note titled "Raft leader
+  election" becomes `raft-leader-election.md`. Passing
+  `--extra slug=<english-kebab-slug>` to `new` overrides the filename while the
+  title stays as given (the deployed filename template is
+  `{{#if extra.slug}}{{slug extra.slug}}{{else}}{{slug title}}{{/if}}`).
+- **Non-ASCII titles MUST pass an explicit English slug.** Titles may be
+  Japanese, but zk transliterates CJK titles into pinyin-style slugs (`構想` →
+  `gou-xiang`), which makes `[[slug]]` links unreadable. When the title is not
+  plain ASCII, always create with
+  `zk -W "$wiki" new "$scope" --title "<タイトル>" --extra slug="<english-kebab-slug>"`.
 - **zk resolves wikilinks by filename/path, never by title.** Link with the
-  **slug**: `[[raft-leader-election]]` (same scope) or the path
+  **slug** (= the target's filename without `.md`, which is *not* always the
+  title's kebab-case): `[[raft-leader-election]]` (same scope) or the path
   `[[global/cap-theorem]]` (cross-scope). `[[Raft leader election]]` (natural
   title) is a **broken link** — never use that form.
-- **No rename safety.** Changing a note's title changes its slug and breaks
+- **No rename safety.** Renaming a note's file changes its slug and breaks
   inbound `[[slug]]` links — this is a known zk gap (log it, see below).
+  Editing only the frontmatter `title` is safe: the filename (and thus the
+  slug) does not change.
 
 ## Verb surface — the one command surface
 
@@ -283,6 +294,7 @@ LLM_WIKI_INCLUDE_ARCHIVED=1 zk -W "$wiki" scan -m "<query>"   # opt in to archiv
 
 # Write / maintenance. The prescribed flags (-i -p, >/dev/null) are baked in:
 printf '%s' "<body>" | zk -W "$wiki" new "<scope>" --title "<Title>"   # create; prints path
+printf '%s' "<body>" | zk -W "$wiki" new "<scope>" --title "<日本語タイトル>" --extra slug="<english-kebab-slug>"   # non-ASCII title: explicit English slug (required)
 zk -W "$wiki" archive "<scope>/<slug>.md" …     # retire: move to _archived/<scope>/, reindex
 zk -W "$wiki" reindex                           # after any write / move / delete
 

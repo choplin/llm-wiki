@@ -5,6 +5,12 @@
 # copy is overwritten on the next setup run — edit THIS file instead.
 #
 # Config: slug filenames (so [[slug]] wikilinks resolve), wiki links, hashtags.
+# The filename template lets `--extra slug=<english-kebab-slug>` override the
+# filename while the title stays as given. This exists because zk transliterates
+# CJK titles into pinyin-style slugs (構想 → gou-xiang), making [[slug]] links
+# unreadable — non-ASCII titles MUST pass an explicit English slug (see
+# llm-wiki-base "Filenames & links"). Without --extra slug, the filename falls
+# back to {{slug title}} as before.
 # `ignore` keeps plumbing files (named _*.md at ANY depth, e.g. _gaps.md or
 # global/_consensus.md) out of the index and out of reach — the reserved
 # reach-exclusion mechanism for files that should NEVER be reachable. `**/_*.md`
@@ -21,7 +27,7 @@
 # verb name breaks zk's alias resolution (`zk --no-input find …` fails), so each
 # verb bakes `--no-input` inside instead. Verified on zk 0.15.5.
 [note]
-filename = "{{slug title}}"
+filename = "{{#if extra.slug}}{{slug extra.slug}}{{else}}{{slug title}}{{/if}}"
 template = "default.md"
 ignore = ["**/_*.md"]
 [format.markdown]
@@ -51,7 +57,9 @@ hashtags = true
 #                           from `zk list` via jq because `zk tag list` cannot
 #                           filter, so the `_archived` exclusion applies here too)
 #   graph                 — the whole-notebook link graph (JSON)
-#   new   <scope> [flags] — create a note: body from stdin (-i), print path (-p)
+#   new   <scope> [flags] — create a note: body from stdin (-i), print path (-p);
+#                           --extra slug=<english-kebab-slug> sets the filename
+#                           (REQUIRED when the title is not plain ASCII)
 #   archive <path>…       — move notes to root `_archived/<scope path>/` and
 #                           reindex; retirement is a location, not a tag
 #   reindex               — refresh the index after writes/moves
