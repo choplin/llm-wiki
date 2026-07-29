@@ -26,15 +26,22 @@ operation_skill_files=(
   skills/llm-wiki-retrieve/SKILL.md
 )
 implicit_setup_pattern='(bash|sh) .*scripts/setup\.sh|Every llm-wiki skill runs that setup first|run its Setup|Setup resolves|Setup \+ scope'
-if grep -En "$implicit_setup_pattern" "${operation_skill_files[@]}"; then
+if implicit_setup_hits="$(grep -En "$implicit_setup_pattern" "${operation_skill_files[@]}")"; then
+  printf '%s\n' "$implicit_setup_hits" >&2
   printf '%s\n' \
     'error: llm-wiki operation skills must not run setup implicitly' >&2
   exit 1
 fi
 
-args=(check --strict --allow-extra-frontmatter)
+args=(check --strict --allow-extra-frontmatter --output compact)
+
+# On CI, always show the report so the job log records what ran.
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-  args+=(--emit-annotations)
+  exec skill-validator "${args[@]}" --emit-annotations skills/
 fi
 
-exec skill-validator "${args[@]}" skills/
+# Locally, stay silent on success and report only warnings and errors.
+output="$(skill-validator "${args[@]}" skills/ 2>&1)" && exit 0
+status=$?
+printf '%s\n' "$output" >&2
+exit "$status"
