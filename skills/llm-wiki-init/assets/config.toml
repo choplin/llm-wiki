@@ -46,7 +46,8 @@ hashtags = true
 # not word-split unquoted variables (a "$excl" holding "-x _archived" reaches
 # zk as one useless argument; verified).
 #   scan  [filters…]      — compact JSON map {title,tags,path,snippet,updated,
-#                           distilled,distill_count}; the workhorse behind every
+#                           distilled,distill_count,sources_present,sources};
+#                           the workhorse behind every
 #                           "reach a note" read and the distill-selection scan
 #   find  <query>         — human-readable presenter over `scan --match`
 #   show  <query>         — full note (title, tags, body) for full-text matches
@@ -83,7 +84,7 @@ hashtags = true
 #                           shell). Using $PWD here silently returns the whole
 #                           notebook instead of the current concern.
 #   help                  — human verb reference and discovery pointers.
-scan  = '[ -z "$LLM_WIKI_INCLUDE_ARCHIVED" ] && set -- -x _archived "$@"; zk --no-input list --quiet "$@" -f json | jq -c ".[] | {title, tags: (.metadata.tags // []), path, snippet: (.body[0:120]), updated: .metadata.updated, distilled: .metadata.distilled, distill_count: .metadata.distill_count}"'
+scan  = '[ -z "$LLM_WIKI_INCLUDE_ARCHIVED" ] && set -- -x _archived "$@"; zk --no-input list --quiet "$@" -f json | jq -c ".[] | {title, tags: (.metadata.tags // []), path, snippet: (.body[0:120]), updated: .metadata.updated, distilled: .metadata.distilled, distill_count: .metadata.distill_count, sources_present: (.metadata | has(\"sources\")), sources: (if (.metadata | has(\"sources\")) then .metadata.sources else null end)}"'
 find  = 'zk scan --match "$*" | jq -r "[.title, (.tags | map(\"#\"+.) | join(\" \")), .snippet] | join(\"  \")"'
 show  = 'q="$*"; set --; [ -z "$LLM_WIKI_INCLUDE_ARCHIVED" ] && set -- -x _archived; zk --no-input list --quiet "$@" --match "$q" --format full'
 links = 'p="$1"; shift; [ -z "$LLM_WIKI_INCLUDE_ARCHIVED" ] && set -- -x _archived "$@"; { zk --no-input list --quiet --link-to "$p" "$@" -f json | jq -c ".[] | {dir:\"in\", title, path, snippet: ((.snippets // []) | join(\" … \"))}"; zk --no-input list --quiet --linked-by "$p" "$@" -f json | jq -c ".[] | {dir:\"out\", title, path, snippet: ((.snippets // []) | join(\" … \"))}"; }'

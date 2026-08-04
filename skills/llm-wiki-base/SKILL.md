@@ -174,7 +174,7 @@ primitives, run when judged useful (no on-save trigger).
 | Primitive | Purpose |
 |-----------|---------|
 | `consolidate` | Merge notes whose material claims are compatible; absorb orphans; resolve duplication. Never use it to adjudicate conflicting claims. Source notes are always deleted (history lives in git). |
-| `refresh` | Revisit notes `distilled` least recently; update or confirm them. |
+| `refresh` | Revisit notes `distilled` least recently; verify material claims against their sources, then update, confirm, or archive them. |
 | `split` | Break an oversized note into linked, self-contained notes. Source note is always deleted. |
 
 *When to run which, and on what* — by tag, time cohort, orphans, staleness,
@@ -182,9 +182,10 @@ size, contradiction — is an **operating judgment made at run time, not a flow*
 the strategies are just different inputs to the same primitives. The judgment
 layer lives in **llm-wiki-distill**; the semantics above are the base model.
 
-**The distill footprint (frontmatter).** Every note carries
-`created` / `updated` / `distilled` / `distill_count`, seeded by the template.
-The update contract:
+**The note frontmatter.** Every new note carries
+`created` / `updated` / `distilled` / `distill_count` / `sources` / `tags`,
+seeded by the template. The first four fields are the distill footprint. Its
+update contract is:
 
 - Editing a note's content → set `updated` to today.
 - A distill primitive reworking the note → also set `distilled` to today and
@@ -193,8 +194,37 @@ The update contract:
 
 zk cannot filter or sort on custom frontmatter fields (`--created`/`--modified`
 read filesystem timestamps, not frontmatter) — they surface in `.metadata` of
-`zk list -f json`, so footprint-based selection runs through `scan` + jq (the
-`scan` verb emits `updated`/`distilled`/`distill_count` for exactly this).
+`zk list -f json`, so metadata-based selection runs through `scan` + jq.
+
+**Sources are evidence locators, not a classification axis or a quality
+score.** `sources` is a YAML string list naming artifacts that can be reopened
+during refresh. Capture records only durable locators already present in its
+working context; it does not search for evidence merely to fill the field.
+
+- A committed repository file is `path/to/file@<full-commit-sha>`; the pin is
+  the version against which the note was last validated.
+- An uncommitted repository file may use a floating repo-relative path because
+  no commit truthfully represents the content read.
+- A web resource uses its complete URL. A free-form description, agent name,
+  session name, or session ID is not a locator. Conversation material counts
+  only through its durable complete URL or a separate addressable artifact,
+  recorded using that artifact's normal URL or repository-path locator.
+
+The source states stay distinct: a missing key means legacy provenance has not
+been assessed, `sources: []` explicitly means no durable locator was available,
+and an unreachable locator means the source context changed and needs
+investigation. An empty list is valid and does not invalidate the note. `scan`
+therefore emits both `sources_present` and `sources`; consumers must not collapse
+a missing key into an empty list.
+
+For source-backed refresh, resolve every locator and verify the note's material
+claims before advancing the distill footprint. For a pinned repository path,
+compare both the pinned content (fidelity) and the current content (currency),
+then advance the pin to the current full commit SHA only after successful
+verification. If the validated current content is uncommitted, retain a
+floating path instead because no commit represents it truthfully. A source-less
+reread, an unreachable locator, or an unresolved contradiction may update note
+content and `updated`, but must not advance `distilled` or `distill_count`.
 
 ### Archive — retirement is a location, not a tag
 

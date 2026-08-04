@@ -27,7 +27,7 @@ source of truth:
 | File | Deployed to | What it is |
 |------|-------------|------------|
 | `assets/config.toml` | `.zk/config.toml` | the verb `[alias]` block — the KB mechanics |
-| `assets/default.md` | `.zk/templates/default.md` | the note template (distill footprint frontmatter) |
+| `assets/default.md` | `.zk/templates/default.md` | the note template (distill footprint, `sources: []`, and tags) |
 | `assets/llm-wiki.bash` | `.zk/completions/llm-wiki.bash` | opt-in bash completion augmentation |
 | `assets/llm-wiki.zsh` | `.zk/completions/llm-wiki.zsh` | opt-in zsh completion augmentation |
 | `scripts/walk.sh` | `.zk/walk.sh` | the human-only fzf link walker |

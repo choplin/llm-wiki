@@ -30,8 +30,8 @@ llm-wiki is initialized. This skill never runs setup.
 
 Selection strategies are **inputs to the same primitives**, chosen at run time
 from what the session needs — none of them is a separate workflow. `scan`
-emits the distill footprint (`updated`/`distilled`/`distill_count`) for
-exactly this:
+emits the distill footprint (`updated`/`distilled`/`distill_count`) and source
+state (`sources_present`/`sources`) for exactly this:
 
 ```sh
 zk -W "$wiki" scan --orphan                 # unlinked → consolidate candidates
@@ -64,60 +64,97 @@ grows with the full text that must be read and compared.
 
 ## The primitives
 
-Every primitive ends the same way: update the reworked note's footprint
-(`updated` and `distilled` to today, `distill_count` +1 — see the contract in
-llm-wiki-base), weave `[[slug]]` links, then `zk -W "$wiki" reindex`. A
-reworked note that links nowhere is a smell. `refresh` that confirms a note
-unchanged still updates `distilled`/`distill_count` (the revisit is the fact
-being recorded) but not `updated` (no content edit). An unresolved contradiction
-is an incomplete `refresh` and follows the explicit footprint exception below.
+Every completed primitive weaves `[[slug]]` links and ends with
+`zk -W "$wiki" reindex`; a reworked note that links nowhere is a smell.
+Consolidate and split update `updated` and `distilled` to today and increment
+`distill_count`. Refresh advances `distilled`/`distill_count` only after the
+source-backed verification contract below succeeds; it updates `updated` only
+when content changes. A source-less reread, unreachable locator, or unresolved
+contradiction is an incomplete refresh even when it produces useful edits.
 
 ### consolidate — merge what covers the same thing
 
-1. Confirm that the notes' material claims are compatible: all claims can be
+1. Before a destructive transformation, assess provenance for every legacy
+   input whose `sources` key is absent. Add recoverable locators, or write
+   `sources: []` when none can be recovered. This assessment alone does not
+   advance its distill footprint.
+2. Confirm that the notes' material claims are compatible: all claims can be
    retained without deciding which note is true. If claims conflict for the
    same subject, time, and conditions, stop and use `refresh` instead.
-2. Pick (or write) the keeper; make it self-contained — one idea, or one
+3. Pick (or write) the keeper; make it self-contained — one idea, or one
    decision + its *why* (alternatives rejected), readable months later.
-3. Fold the other notes' content in; keep source links where content came from
-   research.
-4. Repoint inbound links to the keeper (`zk -W "$wiki" links "<path>"` shows
+4. Fold the other notes' content in. Merge into the keeper's YAML `sources`
+   list every distinct locator supporting material claims that survive from
+   the source notes; preserve each pin, floating path, or URL as written. When
+   no locator survives, keep an explicit `sources: []`.
+5. Repoint inbound links to the keeper (`zk -W "$wiki" links "<path>"` shows
    them), then **delete the source notes — always** (history lives in git).
-5. Orphans (`scan --orphan`) are consolidate candidates too: absorb them into
+6. Orphans (`scan --orphan`) are consolidate candidates too: absorb them into
    the note they belong with, or link them in if they stand alone.
-6. While consolidating, fix placement: a note that is really cross-cutting
+7. While consolidating, fix placement: a note that is really cross-cutting
    belongs in a permanent concern (repo or `global/`) — move the file.
 
 ### refresh — revisit the stalest notes
 
 1. Select by `distilled` oldest-first (never-distilled sorts first — see above),
    or select both sides of a known contradiction.
-2. Reread each note against the available evidence and what is known now. Reopen
-   durable source locators when present. For a contradictory pair, align the
-   subject, time, and conditions before deciding whether the claims actually
-   conflict.
-3. Resolve supported claims by updating, tightening, linking, or confirming the
+2. Inspect `sources_present` and `sources` from `scan`, then resolve the source
+   state without collapsing it:
+   - For `path@<full-commit-sha>`, open the pinned repository content as the
+     fidelity baseline and the same path in the current revision or working
+     tree as the currency target.
+   - For a floating repo-relative path or complete URL, open the current target.
+   - If a locator is unreachable, keep it and investigate the move, deletion,
+     or outage. Do not claim refresh completion or advance the footprint.
+   - If the key is absent on a legacy note, assess provenance first. Add
+     recoverable locators, or add `sources: []` when none can be recovered; the
+     latter records the assessment but is not source-backed verification.
+   - If `sources: []`, do not treat rereading the note as verification. Add and
+     verify a durable locator only when one is actually discoverable; otherwise
+     content may be edited but the distill footprint does not advance.
+3. Compare every material claim with the resolved evidence. For pinned paths,
+   use the pinned content to check original fidelity and current content to
+   check currency. For a contradictory pair, align subject, time, and
+   conditions before deciding whether the claims actually conflict.
+4. Resolve supported claims by updating, tightening, linking, or confirming the
    notes. If explicit qualifiers remove an apparent contradiction, keep the
    notes distinct when they describe different subjects, times, or conditions.
    Consolidate only when they describe the same claim set after clarification.
-4. A note found inaccurate or replaced is not refreshed. Add a successor
-   `[[slug]]` wikilink to the supported note, then archive it (below). A claim
-   that was true only for an obsolete time or version is replaced when its note
-   presents the claim as current; an explicitly historical note remains a
-   distinct supported note.
-5. If the evidence cannot decide a contradiction, keep both notes live and
+5. When reachable sources show that a note is inaccurate or replaced, resolve
+   the refresh by adding a successor `[[slug]]` wikilink to the supported note
+   and marking it for archive after step 7. A claim that was true only for an
+   obsolete time or version is replaced when its note presents the claim as
+   current; an explicitly historical note remains a distinct supported note.
+6. If the evidence cannot decide a contradiction, keep both notes live and
    add reciprocal `[[slug]]` links plus a brief statement of the unresolved
    claims and missing evidence to both bodies. Set `updated` for those content
    edits, but do not advance `distilled` or `distill_count`: the refresh did not
    complete. Report the evidence gap; do not consolidate or archive merely to
    force a resolution.
+7. Only after every material claim is resolved against reachable sources, set
+   `distilled` to today and increment `distill_count`. Advance each committed
+   repository locator to the current full commit SHA when it represents the
+   validated content; use a floating path instead when that content is
+   uncommitted. Set `updated` only if the note's body content changed; advancing
+   or adding source locators alone does not change `updated`. If step 5 marked
+   the note for retirement, archive it now; source-backed archive is a completed
+   refresh outcome, not an incomplete refresh.
 
 ### split — break up an oversized note
 
-1. Cut the note into self-contained pieces, one idea each, in the same scope.
-2. Link the pieces to each other (`[[slug]]`) and repoint inbound links to the
+1. Before deleting a legacy input whose `sources` key is absent, assess its
+   provenance. Add recoverable locators, or write `sources: []` when none can
+   be recovered; this assessment alone does not advance its distill footprint.
+2. Cut the note into self-contained pieces, one idea each, in the same scope.
+3. Give every output note an explicit YAML `sources` string list. Use
+   `sources: []` when no locator supports that piece; a newly split note must
+   never inherit the legacy absent state.
+4. Copy each source locator to every output note whose material claims it
+   supports. Preserve its pin, floating path, or URL as written; a locator may
+   appear in more than one output when it supports both.
+5. Link the pieces to each other (`[[slug]]`) and repoint inbound links to the
    right piece.
-3. **Delete the source note — always** (history lives in git).
+6. **Delete the source note — always** (history lives in git).
 
 ## Archive (retire from reach)
 
@@ -159,11 +196,18 @@ evidence for whether custom tooling is ever justified.
 
 ## Success Criteria
 
-- [ ] Reworked notes are self-contained, linked into the graph, and their
-      footprint reflects the operation (`distilled` today, `distill_count`
-      incremented; `updated` only if content changed).
+- [ ] Consolidated/split notes and completed source-backed refreshes are
+      self-contained, linked into the graph, and carry the completed operation's
+      footprint (`distilled` today, `distill_count` incremented; `updated` only
+      if body content changed). An incomplete refresh advances only `updated`,
+      and only when it edits body content.
 - [ ] consolidate/split source notes were deleted, with inbound links repointed
       to the keeper/pieces first.
+- [ ] consolidate/split preserved every locator supporting retained material
+      claims and resolved legacy absence before deleting an input: locators were
+      merged without duplicates into a keeper, or copied to each relevant split
+      output without changing their representation; every new split output has
+      an explicit list, including `sources: []` when no locator supports it.
 - [ ] Retired notes were archived by moving (successor wikilink added when
       replaced), never tagged or silently deleted.
 - [ ] When a bounded concern was closed, every note got a positive keep
@@ -175,4 +219,8 @@ evidence for whether custom tooling is ever justified.
       remained live with reciprocal links and the evidence gap recorded, and an
       inaccurate/replaced note was archived only after a successor wikilink was
       added.
+- [ ] Refresh preserved absent, empty, and unreachable source states; it
+      advanced the footprint and repository pins only after reachable sources
+      resolved every material claim, including an inaccurate/replaced note that
+      was then archived as a completed refresh outcome.
 - [ ] Consolidation/rename friction was logged to `_gaps.md`.

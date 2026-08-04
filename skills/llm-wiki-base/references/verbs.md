@@ -14,7 +14,7 @@ The verb implementations live in `llm-wiki-init/assets/config.toml`.
 
 ```sh
 # Reach a note (read-only). `scan` is the workhorse; extra args forward to zk list:
-zk -W "$wiki" scan -m "<query>"                # compact JSON {title,tags,path,snippet,updated,distilled,distill_count}
+zk -W "$wiki" scan -m "<query>"                # compact JSON {title,tags,path,snippet,updated,distilled,distill_count,sources_present,sources}
 zk -W "$wiki" scan --tag <tag>                 # enter by topic tag
 zk -W "$wiki" scan <scope>/ -m "<query>"       # narrow to one concern's directory
 zk -W "$wiki" scan --orphan                    # unlinked notes (--tagless for no-tag)

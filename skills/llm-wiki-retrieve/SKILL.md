@@ -29,8 +29,11 @@ surfacing.
 
 ### Stage 1 — cheap scan (a map, not the contents)
 
-Return only title + tags + path + snippet (+ the distill footprint). Do **not**
-read full bodies yet.
+Return only title + tags + path + snippet, the distill footprint, and source
+state. Do **not** read full bodies yet. `sources_present: false` means legacy
+provenance is unassessed; `sources_present: true` with `sources: []` means no
+durable locator was available. Do not collapse those states or treat a non-empty
+list as a correctness score.
 
 ```sh
 zk -W "$wiki" scan -m "<query>"
@@ -121,6 +124,8 @@ zk -W "$wiki" scan --tag <keyword>       # jump into a keyword
       whose latest update/distill was at least 90 days ago were reported
       briefly with the exact elapsed days and freshness date, while the internal
       threshold, never-distilled status alone, and fresher notes added no noise.
+- [ ] Source presence and source values remained distinct when provenance was
+      relevant, and were never presented as a confidence or quality score.
 - [ ] Distill was proposed for reported evidence notes, never started
       automatically.
 - [ ] The result names the specific notes that answered the query — or states
