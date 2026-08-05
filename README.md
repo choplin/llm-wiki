@@ -216,10 +216,11 @@ viewer = "less -R"
 command = "code --wait"
 ```
 
-The editor used by Ctrl-O in both `zk browse` and `zk walk` is resolved from
-`LLM_WIKI_EDITOR`, then `editor.command`, then `EDITOR`, with `vi` as the final
-default. Viewer and editor values may contain a whitespace-separated command
-and arguments; the selected note path is appended as one final argument.
+The editor used by Ctrl-E in `zk browse` and Ctrl-O in `zk walk` is resolved
+from `LLM_WIKI_EDITOR`, then `editor.command`, then `EDITOR`, with `vi` as the
+final default. Viewer and editor values may contain a whitespace-separated
+command and arguments; the selected note path is appended as one final
+argument. In `zk browse`, closing the editor also exits the picker.
 
 The llm-wiki config is user-owned and is never overwritten by initialization.
 It is separate from the generated zk notebook and global configurations.

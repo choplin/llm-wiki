@@ -71,8 +71,9 @@ hashtags = true
 #                           title + #tags (+ dimmed snippet), so typing narrows
 #                           by title and tag alike; enter opens the note in the
 #                           configured viewer,
-#                           ctrl-o opens $EDITOR, the preview pane shows the
-#                           body. With NO args it defaults to the current
+#                           ctrl-e opens $EDITOR and exits browse when the
+#                           editor closes, the preview pane shows the body.
+#                           With NO args it defaults to the current
 #                           concern, when that scope directory exists; any args
 #                           forward to `scan` (e.g. `browse global/`,
 #                           `browse <scope>/ --tag raft`), replacing the

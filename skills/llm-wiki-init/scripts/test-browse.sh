@@ -92,5 +92,5 @@ FZF_CANCEL=1 "$browse" global/
 "$browse"
 assert_lines "$ZK_LOG" 'scan repo/'
 
-rg -F 'enter: view · ctrl-o: edit · esc: quit' "$FZF_LOG" >/dev/null
-rg -F "ctrl-o:execute(\"$notebook/.zk/editor.sh\"" "$FZF_LOG" >/dev/null
+rg -F 'enter: view · ctrl-e: edit · esc: quit' "$FZF_LOG" >/dev/null
+rg -F "ctrl-e:execute(\"$notebook/.zk/editor.sh\" \"$notebook\"/{1})+abort" "$FZF_LOG" >/dev/null

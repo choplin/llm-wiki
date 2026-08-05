@@ -26,9 +26,9 @@ if ! selected="$({
   zk scan "$@" |
     jq -r '[.path, .title, (.tags | map("#"+.) | join(" ")), "\u001b[2m" + ((.snippet // "") | gsub("\\s+"; " ")) + "\u001b[0m"] | @tsv' |
     fzf --ansi --delimiter=$'\t' --with-nth=2.. --prompt='browse> ' \
-      --header='enter: view · ctrl-o: edit · esc: quit' \
+      --header='enter: view · ctrl-e: edit · esc: quit' \
       --preview="cat \"$wiki\"/{1}" \
-      --bind="ctrl-o:execute(\"$editor\" \"$wiki\"/{1})"
+      --bind="ctrl-e:execute(\"$editor\" \"$wiki\"/{1})+abort"
 })"; then
   exit 0
 fi

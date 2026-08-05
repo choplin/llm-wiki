@@ -61,5 +61,5 @@ status=0
   exit 1
 }
 
-rg -F 'ctrl-o:execute("$editor"' "$script_dir/browse.sh" >/dev/null
-rg -F 'ctrl-o:execute("$editor"' "$script_dir/walk.sh" >/dev/null
+rg -F 'ctrl-e:execute(\"$editor\" \"$wiki\"/{1})+abort' "$script_dir/browse.sh" >/dev/null
+rg -F 'ctrl-o:execute(\"$editor\"' "$script_dir/walk.sh" >/dev/null
