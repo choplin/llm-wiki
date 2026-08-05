@@ -53,15 +53,15 @@ zk -W "$wiki" help                              # human verb reference + complet
   enter moves to the highlighted note keeping the current direction, ctrl-d flips
   the direction — advancing along this note's outbound links (labelled "in", →in)
   vs its backlinks (labelled "out", ←out), shown in the prompt — ctrl-o opens
-  `$EDITOR`, esc quits; each list row appends the link-context snippet (the
-  paragraph where the link occurs, dimmed) after the title, and the preview
-  pane shows the highlighted target's body.
+  the configured editor, esc quits; each list row appends the link-context
+  snippet (the paragraph where the link occurs, dimmed) after the title, and
+  the preview pane shows the highlighted target's body.
   Agents keep using `links` — walk is for a human browsing the KB by hand.
 - `browse` is the human note picker: rows show title + `#tags` (+ dimmed
   snippet), so fzf's query narrows by title and tag alike (type `#raft` to bite
   on the tag). Enter opens the selected note in the configured viewer, ctrl-o
-  opens it in `$EDITOR`, the preview pane shows the body, esc quits. The viewer
-  is resolved from `LLM_WIKI_VIEWER`, then `browse.viewer` in
+  opens it in the configured editor, the preview pane shows the body, esc quits.
+  The viewer is resolved from `LLM_WIKI_VIEWER`, then `browse.viewer` in
   `${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml`, then `PAGER`, with
   `less` as the final default. Viewer strings may contain a whitespace-separated
   command and arguments, for example `viewer = "less -R"`. With no
@@ -70,6 +70,10 @@ zk -W "$wiki" help                              # human verb reference + complet
   default and forward to `scan`, so `browse global/` or
   `browse <scope>/ --tag raft` compose as usual. Agents keep using `scan` —
   browse is fzf-interactive.
+  Both interactive verbs resolve their editor from `LLM_WIKI_EDITOR`, then
+  `editor.command` in the same llm-wiki config, then `EDITOR`, with `vi` as the
+  final default. Editor strings use the same whitespace-separated command and
+  argument convention; the note path is appended as one final argument.
   **Caveat worth knowing when writing any alias:** zk chdir's into the notebook
   before executing an alias, so inside one `$PWD` is the notebook, not the
   caller's directory — `browse` resolves the concern by running git against

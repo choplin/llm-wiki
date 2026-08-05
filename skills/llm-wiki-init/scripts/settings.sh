@@ -4,18 +4,29 @@
 set -euo pipefail
 
 usage() {
-  printf 'usage: %s get browse.viewer\n' "${0##*/}" >&2
+  printf 'usage: %s get {browse.viewer|editor.command}\n' "${0##*/}" >&2
   exit 64
 }
 
-if [[ $# -ne 2 || $1 != get || $2 != browse.viewer ]]; then
+if [[ $# -ne 2 || $1 != get ]]; then
   usage
 fi
+
+case "$2" in
+  browse.viewer|editor.command) ;;
+  *) usage ;;
+esac
+
+requested=$2
+requested_section="${requested%%.*}"
+requested_key="${requested#*.}"
 
 config_file="${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml"
 [[ -f "$config_file" ]] || exit 1
 
-awk '
+awk -v requested="$requested" \
+  -v requested_section="$requested_section" \
+  -v requested_key="$requested_key" '
   function trim(value) {
     sub(/^[[:space:]]+/, "", value)
     sub(/[[:space:]]+$/, "", value)
@@ -32,7 +43,7 @@ awk '
     raw = trim(raw)
     quote = substr(raw, 1, 1)
     if (quote != "\"" && quote != "\047") {
-      fail("browse.viewer must be a quoted TOML string")
+      fail(requested " must be a quoted TOML string")
     }
 
     value = ""
@@ -46,7 +57,7 @@ awk '
         else if (char == "t") value = value "\t"
         else if (char == "\"") value = value "\""
         else if (char == "\\") value = value "\\"
-        else fail("browse.viewer contains an unsupported escape")
+        else fail(requested " contains an unsupported escape")
         escaped = 0
         continue
       }
@@ -59,7 +70,7 @@ awk '
       if (char == quote) {
         rest = trim(substr(raw, i + 1))
         if (rest != "" && substr(rest, 1, 1) != "#") {
-          fail("unexpected content after browse.viewer")
+          fail("unexpected content after " requested)
         }
         return value
       }
@@ -67,7 +78,7 @@ awk '
       value = value char
     }
 
-    fail("unterminated browse.viewer string")
+    fail("unterminated " requested " string")
   }
 
   /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
@@ -76,12 +87,12 @@ awk '
     section = $0
     sub(/[[:space:]]*#.*/, "", section)
     section = trim(section)
-    in_browse = (section == "[browse]")
+    in_requested_section = (section == "[" requested_section "]")
     next
   }
 
-  in_browse && /^[[:space:]]*viewer[[:space:]]*=/ {
-    if (found) fail("browse.viewer is defined more than once")
+  in_requested_section && $0 ~ "^[[:space:]]*" requested_key "[[:space:]]*=" {
+    if (found) fail(requested " is defined more than once")
     raw = $0
     sub(/^[^=]*=/, "", raw)
     value = parse_string(raw)

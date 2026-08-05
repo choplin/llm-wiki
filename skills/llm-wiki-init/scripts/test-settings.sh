@@ -47,6 +47,14 @@ printf '%s\n' \
   'viewer = "less -R" # keep colors' > "$config_file"
 assert_output 'less -R' "$settings" get browse.viewer
 
+printf '%s\n' \
+  '[browse]' \
+  'command = "ignored"' \
+  '' \
+  '[editor]' \
+  'command = "code --wait" # keep the process attached' > "$config_file"
+assert_output 'code --wait' "$settings" get editor.command
+
 printf '%s\n' '[browse]' "viewer = 'viewer --literal # value'" > "$config_file"
 assert_output 'viewer --literal # value' "$settings" get browse.viewer
 
@@ -58,5 +66,11 @@ assert_status 2 "$settings" get browse.viewer
 
 printf '%s\n' '[browse]' 'viewer = "one"' 'viewer = "two"' > "$config_file"
 assert_status 2 "$settings" get browse.viewer
+
+printf '%s\n' '[editor]' 'command = code' > "$config_file"
+assert_status 2 "$settings" get editor.command
+
+printf '%s\n' '[editor]' 'command = "one"' 'command = "two"' > "$config_file"
+assert_status 2 "$settings" get editor.command
 
 assert_status 64 "$settings" get unknown.key

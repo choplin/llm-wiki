@@ -12,6 +12,7 @@ command -v fzf >/dev/null 2>&1 || {
 wiki="${ZK_NOTEBOOK_DIR:?browse requires ZK_NOTEBOOK_DIR}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 settings="$script_dir/settings.sh"
+editor="$script_dir/editor.sh"
 
 if [[ $# -eq 0 ]]; then
   caller_dir="${LLM_WIKI_BROWSE_CALLER_DIR:-${OLDPWD:-.}}"
@@ -27,7 +28,7 @@ if ! selected="$({
     fzf --ansi --delimiter=$'\t' --with-nth=2.. --prompt='browse> ' \
       --header='enter: view · ctrl-o: edit · esc: quit' \
       --preview="cat \"$wiki\"/{1}" \
-      --bind="ctrl-o:execute(\${EDITOR:-vi} \"$wiki\"/{1})"
+      --bind="ctrl-o:execute(\"$editor\" \"$wiki\"/{1})"
 })"; then
   exit 0
 fi

@@ -12,7 +12,8 @@ notebook="$fixture_dir/notebook with spaces"
 config_dir="$fixture_dir/config/llm-wiki"
 mkdir -p "$bin" "$notebook/global" "$notebook/repo" "$config_dir"
 mkdir -p "$notebook/.zk"
-cp "$script_dir/browse.sh" "$script_dir/settings.sh" "$notebook/.zk/"
+cp "$script_dir/browse.sh" "$script_dir/editor.sh" "$script_dir/settings.sh" \
+  "$notebook/.zk/"
 browse="$notebook/.zk/browse.sh"
 
 export PATH="$bin:$PATH"
@@ -92,4 +93,4 @@ FZF_CANCEL=1 "$browse" global/
 assert_lines "$ZK_LOG" 'scan repo/'
 
 rg -F 'enter: view · ctrl-o: edit · esc: quit' "$FZF_LOG" >/dev/null
-rg -F 'ctrl-o:execute(${EDITOR:-vi}' "$FZF_LOG" >/dev/null
+rg -F "ctrl-o:execute(\"$notebook/.zk/editor.sh\"" "$FZF_LOG" >/dev/null

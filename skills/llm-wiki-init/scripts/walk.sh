@@ -32,6 +32,7 @@ set -euo pipefail
 wiki="${ZK_NOTEBOOK_DIR:-}"
 [ -n "$wiki" ] || { printf 'walk: ZK_NOTEBOOK_DIR is not set — run via `zk -W "$wiki" walk <query>`\n' >&2; exit 1; }
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+editor="$(dirname "$self")/editor.sh"
 
 die() { printf 'walk: %s\n' "$1" >&2; exit 1; }
 
@@ -134,5 +135,5 @@ export WALK_STATE="$state" ZK_NOTEBOOK_DIR="$wiki"
   --bind="enter:execute-silent(\"$self\" __descend {1})+reload(\"$self\" __list)+transform-header(\"$self\" __header)" \
   --bind="ctrl-b:execute-silent(\"$self\" __pop)+reload(\"$self\" __list)+transform-header(\"$self\" __header)" \
   --bind="ctrl-d:execute-silent(\"$self\" __toggle)+reload(\"$self\" __list)+transform-prompt(\"$self\" __prompt)" \
-  --bind="ctrl-o:execute(\${EDITOR:-vi} \"$wiki\"/{1})" \
+  --bind="ctrl-o:execute(\"$editor\" \"$wiki\"/{1})" \
   >/dev/null || true

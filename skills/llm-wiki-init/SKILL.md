@@ -31,6 +31,7 @@ source of truth:
 | `assets/llm-wiki.bash` | `.zk/completions/llm-wiki.bash` | opt-in bash completion augmentation |
 | `assets/llm-wiki.zsh` | `.zk/completions/llm-wiki.zsh` | opt-in zsh completion augmentation |
 | `scripts/browse.sh` | `.zk/browse.sh` | the human-only fzf note picker and viewer launcher |
+| `scripts/editor.sh` | `.zk/editor.sh` | the shared configured editor launcher for interactive verbs |
 | `scripts/settings.sh` | `.zk/settings.sh` | the reader for llm-wiki's user-owned config |
 | `scripts/walk.sh` | `.zk/walk.sh` | the human-only fzf link walker |
 
@@ -42,7 +43,7 @@ llm-wiki also reads user-owned settings from
 `${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml`. This file is separate
 from the generated zk notebook and global configs. Setup never creates or
 overwrites it. The supported settings are documented by the feature that owns
-each key; currently that is `browse.viewer`.
+each key; currently those are `browse.viewer` and `editor.command`.
 
 This skill is the **only setup entry point**. Invoke it for a first install or
 to force a config refresh after the skills were updated. Operation skills only
@@ -80,6 +81,7 @@ Setup does **not** create or reindex notes — it only provisions config. After 
 has completed, use the capture / retrieve / distill / overview skills for note
 operations.
 
-When changing the user-settings reader or browse behavior, run
-`bash scripts/test-settings.sh` and `bash scripts/test-browse.sh` from this
-skill directory before the repository validation suite.
+When changing the user-settings reader or interactive open behavior, run
+`bash scripts/test-settings.sh`, `bash scripts/test-editor.sh`, and
+`bash scripts/test-browse.sh` from this skill directory before the repository
+validation suite.
