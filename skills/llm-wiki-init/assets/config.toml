@@ -69,7 +69,8 @@ hashtags = true
 #                           Runs the bundled script installed at .zk/walk.sh.
 #   browse [filters…]     — HUMAN-ONLY fzf note picker (needs fzf). Rows show
 #                           title + #tags (+ dimmed snippet), so typing narrows
-#                           by title and tag alike; enter prints the note path,
+#                           by title and tag alike; enter opens the note in the
+#                           configured viewer,
 #                           ctrl-o opens $EDITOR, the preview pane shows the
 #                           body. With NO args it defaults to the current
 #                           concern, when that scope directory exists; any args
@@ -94,5 +95,5 @@ new     = 'zk --no-input new "$@" -i -p'
 archive = 'for p in "$@"; do d="_archived/$(dirname "$p")"; mkdir -p "$ZK_NOTEBOOK_DIR/$d"; mv "$ZK_NOTEBOOK_DIR/$p" "$ZK_NOTEBOOK_DIR/$d/"; done; zk --no-input index'
 reindex = 'zk --no-input index'
 walk    = 'bash "$ZK_NOTEBOOK_DIR/.zk/walk.sh" "$@"'
-browse  = 'command -v fzf >/dev/null 2>&1 || { printf "browse requires fzf but it is not installed. Install it (e.g. \`brew install fzf\`) and retry.\n" >&2; exit 1; }; if [ $# -eq 0 ] && d=$(git -C "${OLDPWD:-.}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then s=$(basename "$(dirname "$d")"); [ -d "$ZK_NOTEBOOK_DIR/$s" ] && set -- "$s/"; fi; zk scan "$@" | jq -r "[.path, .title, (.tags | map(\"#\"+.) | join(\" \")), \"\u001b[2m\" + ((.snippet // \"\") | gsub(\"\\\\s+\"; \" \")) + \"\u001b[0m\"] | @tsv" | fzf --ansi --delimiter="\t" --with-nth=2.. --prompt="browse> " --header="enter: print path · ctrl-o: edit · esc: quit" --preview="cat \"$ZK_NOTEBOOK_DIR\"/{1}" --bind="ctrl-o:execute(\${EDITOR:-vi} \"$ZK_NOTEBOOK_DIR\"/{1})" | cut -f1'
+browse  = 'LLM_WIKI_BROWSE_CALLER_DIR="${OLDPWD:-.}" bash "$ZK_NOTEBOOK_DIR/.zk/browse.sh" "$@"'
 help    = 'printf "%s\n" "llm-wiki human verbs:" "  find <query>       search titles, tags, and snippets" "  show <query>       print matching notes in full" "  links <path>       show inbound and outbound links" "  tags               list the keyword index" "  walk <query>       interactively walk links (requires fzf)" "  browse [filters…]  interactively pick a note (requires fzf)" "" "zk --help shows native zk commands only." "Run zk config --list aliases for every configured alias."'

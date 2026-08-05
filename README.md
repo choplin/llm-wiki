@@ -188,7 +188,7 @@ directory. Otherwise, add
 | `zk links <path>` | Inbound and outbound links |
 | `zk tags` | Topic tags with note counts |
 | `zk walk <query>` | Interactive link traversal; requires fzf |
-| `zk browse [filters…]` | Interactive note picker and preview; requires fzf |
+| `zk browse [filters…]` | Pick a note and open it in a viewer; requires fzf |
 
 ![Filter notes by title and tag while previewing the selected Markdown note](docs/media/zk-browse.png)
 
@@ -199,6 +199,22 @@ notes are excluded by default; opt in when investigating history:
 ```bash
 LLM_WIKI_INCLUDE_ARCHIVED=1 zk find "retry"
 ```
+
+### Viewer configuration
+
+`zk browse` opens the selected note with the first configured viewer in this
+order: `LLM_WIKI_VIEWER`, llm-wiki's user config, `PAGER`, then `less`. Set the
+persistent user-wide preference in
+`${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml` (normally
+`~/.config/llm-wiki/config.toml`):
+
+```toml
+[browse]
+viewer = "less -R"
+```
+
+The llm-wiki config is user-owned and is never overwritten by initialization.
+It is separate from the generated zk notebook and global configurations.
 
 ## Agent Skills
 

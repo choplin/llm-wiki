@@ -30,6 +30,7 @@ source of truth:
 | `assets/default.md` | `.zk/templates/default.md` | the note template (distill footprint, `sources: []`, and tags) |
 | `assets/llm-wiki.bash` | `.zk/completions/llm-wiki.bash` | opt-in bash completion augmentation |
 | `assets/llm-wiki.zsh` | `.zk/completions/llm-wiki.zsh` | opt-in zsh completion augmentation |
+| `scripts/browse.sh` | `.zk/browse.sh` | the human-only fzf note picker and viewer launcher |
 | `scripts/settings.sh` | `.zk/settings.sh` | the reader for llm-wiki's user-owned config |
 | `scripts/walk.sh` | `.zk/walk.sh` | the human-only fzf link walker |
 
@@ -79,6 +80,6 @@ Setup does **not** create or reindex notes — it only provisions config. After 
 has completed, use the capture / retrieve / distill / overview skills for note
 operations.
 
-When changing the user-settings reader, run
-`bash scripts/test-settings.sh` from this skill directory before the repository
-validation suite.
+When changing the user-settings reader or browse behavior, run
+`bash scripts/test-settings.sh` and `bash scripts/test-browse.sh` from this
+skill directory before the repository validation suite.

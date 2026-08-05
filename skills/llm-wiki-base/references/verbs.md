@@ -59,8 +59,12 @@ zk -W "$wiki" help                              # human verb reference + complet
   Agents keep using `links` — walk is for a human browsing the KB by hand.
 - `browse` is the human note picker: rows show title + `#tags` (+ dimmed
   snippet), so fzf's query narrows by title and tag alike (type `#raft` to bite
-  on the tag). Enter prints the selected note's notebook-relative path, ctrl-o
-  opens it in `$EDITOR`, the preview pane shows the body, esc quits. With no
+  on the tag). Enter opens the selected note in the configured viewer, ctrl-o
+  opens it in `$EDITOR`, the preview pane shows the body, esc quits. The viewer
+  is resolved from `LLM_WIKI_VIEWER`, then `browse.viewer` in
+  `${XDG_CONFIG_HOME:-$HOME/.config}/llm-wiki/config.toml`, then `PAGER`, with
+  `less` as the final default. Viewer strings may contain a whitespace-separated
+  command and arguments, for example `viewer = "less -R"`. With no
   args it scopes to the **current concern**, falling back to the whole notebook
   when there is no repo or no matching scope directory; any args replace that
   default and forward to `scan`, so `browse global/` or
