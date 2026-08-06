@@ -64,6 +64,7 @@ hashtags = true
 #   archive <path>…       — move notes to root `_archived/<scope path>/` and
 #                           reindex; retirement is a location, not a tag
 #   reindex               — refresh the index after writes/moves
+#   root                  — print the active notebook's absolute path
 #   walk  <query>         — HUMAN-ONLY interactive fzf link walker (needs fzf).
 #                           Agents never use this; they traverse via `links`.
 #                           Runs the bundled script installed at .zk/walk.sh.
@@ -95,6 +96,7 @@ graph = '[ -z "$LLM_WIKI_INCLUDE_ARCHIVED" ] && set -- -x _archived "$@"; zk --n
 new     = 'zk --no-input new "$@" -i -p'
 archive = 'for p in "$@"; do d="_archived/$(dirname "$p")"; mkdir -p "$ZK_NOTEBOOK_DIR/$d"; mv "$ZK_NOTEBOOK_DIR/$p" "$ZK_NOTEBOOK_DIR/$d/"; done; zk --no-input index'
 reindex = 'zk --no-input index'
+root    = 'printf "%s\n" "$ZK_NOTEBOOK_DIR"'
 walk    = 'bash "$ZK_NOTEBOOK_DIR/.zk/walk.sh" "$@"'
 browse  = 'LLM_WIKI_BROWSE_CALLER_DIR="${OLDPWD:-.}" bash "$ZK_NOTEBOOK_DIR/.zk/browse.sh" "$@"'
-help    = 'printf "%s\n" "llm-wiki human verbs:" "  find <query>       search titles, tags, and snippets" "  show <query>       print matching notes in full" "  links <path>       show inbound and outbound links" "  tags               list the keyword index" "  walk <query>       interactively walk links (requires fzf)" "  browse [filters…]  interactively pick a note (requires fzf)" "" "zk --help shows native zk commands only." "Run zk config --list aliases for every configured alias."'
+help    = 'printf "%s\n" "llm-wiki human verbs:" "  root               print the active notebook path" "  find <query>       search titles, tags, and snippets" "  show <query>       print matching notes in full" "  links <path>       show inbound and outbound links" "  tags               list the keyword index" "  walk <query>       interactively walk links (requires fzf)" "  browse [filters…]  interactively pick a note (requires fzf)" "" "zk --help shows native zk commands only." "Run zk config --list aliases for every configured alias."'

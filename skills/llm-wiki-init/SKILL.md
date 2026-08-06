@@ -71,11 +71,11 @@ setup script.
      (`brew install zk`); it is the irreplaceable dependency for this family.
 
 3. **Confirm.** Report the notebook path from setup's output and that the verbs
-   are (re)deployed. Optionally list the installed verbs (`scan` / `find` /
-   `show` / `links` / `tags` / `graph` / `new` / `archive` / `reindex` / `walk`
-   / `browse` / `help`) so the user sees what is now available. The completion
-   files are deployed but deliberately inactive until the user sources the
-   bash or zsh artifact; setup never edits a shell startup file.
+   are (re)deployed. Optionally list the installed verbs (`root` / `scan` /
+   `find` / `show` / `links` / `tags` / `graph` / `new` / `archive` / `reindex`
+   / `walk` / `browse` / `help`) so the user sees what is now available. The
+   completion files are deployed but deliberately inactive until the user
+   sources the bash or zsh artifact; setup never edits a shell startup file.
 
 Setup does **not** create or reindex notes — it only provisions config. After it
 has completed, use the capture / retrieve / distill / overview skills for note
@@ -85,3 +85,6 @@ When changing the user-settings reader or interactive open behavior, run
 `bash scripts/test-settings.sh`, `bash scripts/test-editor.sh`, and
 `bash scripts/test-browse.sh` from this skill directory before the repository
 validation suite.
+
+When changing the verb surface, run `bash scripts/test-root.sh` from this skill
+directory before the repository validation suite.

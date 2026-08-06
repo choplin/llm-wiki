@@ -18,6 +18,7 @@ _zk_alias_candidates()
                 links)   description='Show inbound and outbound links as JSON' ;;
                 new)     description='Create a note from stdin and print its path' ;;
                 reindex) description='Refresh the note index' ;;
+                root)    description='Print the active notebook path' ;;
                 scan)    description='List notes as compact JSON' ;;
                 show)    description='Print matching notes in full' ;;
                 tags)    description='List the keyword index as JSONL' ;;

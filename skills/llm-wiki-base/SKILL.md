@@ -85,10 +85,10 @@ Without this check, zk 0.15.5 fails later with the opaque
 `zk: error: unexpected argument scan`; a missing notebook also emits repeated
 path-not-found warnings.
 
-The verbs it installs — `scan` / `find` / `show` / `links` / `tags` / `graph` /
-`new` / `archive` / `reindex` / `walk` / `browse` / `help` — are documented in
-**Verb surface** below (what each does, when to reach for it); their
-implementation lives in `llm-wiki-init/assets/config.toml`.
+The verbs it installs — `root` / `scan` / `find` / `show` / `links` / `tags` /
+`graph` / `new` / `archive` / `reindex` / `walk` / `browse` / `help` — are
+documented in **Verb surface** below (what each does, when to reach for it);
+their implementation lives in `llm-wiki-init/assets/config.toml`.
 
 Every operation below runs through a **verb**. Call one as
 `zk -W "$wiki" <verb> [args]` — the `-W "$wiki"` targets this notebook and,
@@ -318,6 +318,7 @@ reaching a note, never surfacing one.
   `LLM_WIKI_INCLUDE_ARCHIVED=1` to include archived notes.
 - Write / maintenance: `new` (driven by llm-wiki-capture), `archive` (driven by
   llm-wiki-distill), `reindex` (after any write / move / delete).
+- Notebook inspection: `root` prints the active notebook's absolute path.
 - Human-only, fzf-interactive — agents never call these: `walk`, `browse`,
   `help`.
 

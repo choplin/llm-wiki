@@ -205,6 +205,7 @@ directory. Otherwise, add
 
 | Command | Result |
 |---|---|
+| `zk root` | Print the active notebook's absolute path |
 | `zk find <query>` | Matching titles, tags, and snippets |
 | `zk show <query>` | Full matching notes |
 | `zk links <path>` | Inbound and outbound links |

@@ -13,6 +13,9 @@ include archived notes.
 The verb implementations live in `llm-wiki-init/assets/config.toml`.
 
 ```sh
+# Inspect the selected notebook (machine-readable, one absolute path per line):
+zk -W "$wiki" root
+
 # Reach a note (read-only). `scan` is the workhorse; extra args forward to zk list:
 zk -W "$wiki" scan -m "<query>"                # compact JSON {title,tags,path,snippet,updated,distilled,distill_count,sources_present,sources}
 zk -W "$wiki" scan --tag <tag>                 # enter by topic tag
