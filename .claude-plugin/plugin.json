@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "llm-wiki",
+  "displayName": "llm-wiki",
+  "version": "0.1.0",
+  "description": "Build and maintain a local plain-Markdown knowledge base with zk.",
+  "author": {
+    "name": "Akihiro Okuno",
+    "url": "https://github.com/choplin"
+  },
+  "homepage": "https://github.com/choplin/llm-wiki",
+  "repository": "https://github.com/choplin/llm-wiki",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "knowledge-base",
+    "markdown",
+    "zk"
+  ],
+  "skills": "./skills/"
+}

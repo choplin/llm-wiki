@@ -54,24 +54,46 @@ initialize once, then capture and retrieve one finding.
 [fzf](https://github.com/junegunn/fzf) is optional. Install it only if you want
 the interactive `walk` and `browse` commands.
 
-### 2. Install the Agent Skills
+### 2. Choose an installation route
 
-Run the [`skills`](https://github.com/vercel-labs/skills) installer through
-`npx`; no global CLI installation is required. `-a` selects the agent that
-receives the skills:
+The portable Agent Skills under `skills/` are the source of truth. Choose the
+installation route that matches the agent surface you use.
+
+#### Portable Agent Skills
+
+Use the [`skills`](https://github.com/vercel-labs/skills) installer with any
+supported agent name. This example targets Claude Code; replace `claude-code`
+when installing for another compatible agent. `npx` is needed only for
+installation and updates:
 
 ```bash
 npx skills add choplin/llm-wiki --skill '*' -a claude-code -g -y
 ```
 
-To install from a local checkout instead:
+To install from a local checkout, replace `choplin/llm-wiki` with `./skills`.
+
+#### Claude Code plugin
+
+Add this repository as a Claude Code marketplace, then install the bundled
+plugin:
 
 ```bash
-npx skills add ./skills --skill '*' -a claude-code -g -y
+/plugin marketplace add choplin/llm-wiki
+/plugin install llm-wiki@llm-wiki
 ```
 
-`npx` is needed only for installation and updates; it is not a runtime
-dependency of llm-wiki.
+The plugin manifest points to the same root `skills/` tree; it does not carry a
+second copy of the skill instructions. For local plugin development, launch
+Claude Code from the checkout with `claude --plugin-dir .`.
+
+#### Codex
+
+Install the skills for Codex with their `agents/openai.yaml` presentation and
+invocation metadata:
+
+```bash
+npx skills add choplin/llm-wiki --skill '*' -a codex -g -y
+```
 
 ### 3. Initialize llm-wiki
 

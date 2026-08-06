@@ -33,7 +33,7 @@ if implicit_setup_hits="$(grep -En "$implicit_setup_pattern" "${operation_skill_
   exit 1
 fi
 
-args=(check --strict --allow-extra-frontmatter --output compact)
+args=(check --strict --allow-extra-frontmatter --allow-dirs agents --output compact)
 
 # On CI, always show the report so the job log records what ran.
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
