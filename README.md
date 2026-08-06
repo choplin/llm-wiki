@@ -265,6 +265,20 @@ Operation skills never initialize or update the notebook implicitly. After
 updating the installed skills, invoke `llm-wiki-init` deliberately when you
 want to deploy new templates, aliases, or completion files.
 
+## Development
+
+Run the deterministic verb regression suite from the repository root:
+
+```bash
+./scripts/test-verbs.sh
+```
+
+The suite requires Bats 1.12.0 or later, zk 0.15.5, jq, and ripgrep. It creates
+an isolated temporary notebook and XDG configuration, exercises the deployed
+public verb surface, and removes the fixture on exit. It does not read or write
+the user's notebook or zk configuration. Run the skill structure checks
+separately with `./scripts/validate-skills.sh`.
+
 ## Status and limitations
 
 llm-wiki is in initial development. Command names and note contracts may still

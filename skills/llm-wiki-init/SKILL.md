@@ -83,8 +83,9 @@ operations.
 
 When changing the user-settings reader or interactive open behavior, run
 `bash scripts/test-settings.sh`, `bash scripts/test-editor.sh`, and
-`bash scripts/test-browse.sh` from this skill directory before the repository
-validation suite.
+`bash scripts/test-browse.sh` from this skill directory.
 
-When changing the verb surface, run `bash scripts/test-root.sh` from this skill
-directory before the repository validation suite.
+When changing setup, the verb surface, completions, or bundled scripts, run
+`./scripts/test-verbs.sh` from the repository root. It exercises the public
+verbs in an isolated notebook. Run the focused `bash scripts/test-root.sh`
+check too when changing `root`, then run the repository validation suite.

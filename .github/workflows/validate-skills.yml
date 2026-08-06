@@ -5,24 +5,32 @@ on:
     paths:
       - ".github/workflows/validate-skills.yml"
       - "lefthook.yml"
-      - "scripts/validate-skills.sh"
+      - "docs/media/source/fixtures/**"
+      - "scripts/**"
       - "skills/**"
+      - "test/**"
   push:
     branches:
       - main
     paths:
       - ".github/workflows/validate-skills.yml"
       - "lefthook.yml"
-      - "scripts/validate-skills.sh"
+      - "docs/media/source/fixtures/**"
+      - "scripts/**"
       - "skills/**"
+      - "test/**"
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    name: skill-validator
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,6 +41,67 @@ jobs:
           go-version: "1.25.5"
           cache: false
 
+      - name: Install validation dependencies
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install --yes jq ripgrep
+          else
+            brew list jq >/dev/null 2>&1 || brew install jq
+            brew list ripgrep >/dev/null 2>&1 || brew install ripgrep
+          fi
+
+      - name: Install zk 0.15.5
+        shell: bash
+        env:
+          ZK_VERSION: "0.15.5"
+        run: |
+          case "$RUNNER_OS/$(uname -m)" in
+            Linux/x86_64)
+              artifact="zk-v${ZK_VERSION}-linux-amd64.tar.gz"
+              sha256="ec522547071a1cc7aeae054a5d4e325a9e6826e3cf5ca05845917848b07770e8"
+              ;;
+            macOS/arm64)
+              artifact="zk-v${ZK_VERSION}-macos-arm64.tar.gz"
+              sha256="f9fc2d4d9e33b4a685aca798d16cca95450fe7adb4626de7da4d026af9f6b567"
+              ;;
+            macOS/x86_64)
+              artifact="zk-v${ZK_VERSION}-macos-x86_64.tar.gz"
+              sha256="198e838acf69a072c02248c94b67c69151f047fa2f0945acf5e2e2848d44feb8"
+              ;;
+            *)
+              printf 'unsupported runner: %s/%s\n' "$RUNNER_OS" "$(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+          url="https://github.com/zk-org/zk/releases/download/v${ZK_VERSION}/${artifact}"
+          curl --fail --location --silent --show-error \
+            "$url" --output "$RUNNER_TEMP/$artifact"
+          printf '%s  %s\n' "$sha256" "$RUNNER_TEMP/$artifact" | shasum -a 256 --check
+          mkdir -p "$RUNNER_TEMP/zk-bin"
+          tar --extract --gzip --file "$RUNNER_TEMP/$artifact" \
+            --directory "$RUNNER_TEMP/zk-bin"
+          echo "$RUNNER_TEMP/zk-bin" >> "$GITHUB_PATH"
+
+      - name: Install Bats 1.13.0
+        shell: bash
+        env:
+          BATS_VERSION: "1.13.0"
+          BATS_SHA256: "a85e12b8828271a152b338ca8109aa23493b57950987c8e6dff97ba492772ff3"
+        run: |
+          archive="bats-core-v${BATS_VERSION}.tar.gz"
+          url="https://github.com/bats-core/bats-core/archive/refs/tags/v${BATS_VERSION}.tar.gz"
+          curl --fail --location --silent --show-error \
+            "$url" --output "$RUNNER_TEMP/$archive"
+          printf '%s  %s\n' "$BATS_SHA256" "$RUNNER_TEMP/$archive" | shasum -a 256 --check
+          mkdir -p "$RUNNER_TEMP/bats-src" "$RUNNER_TEMP/bats-install"
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" \
+            --directory "$RUNNER_TEMP/bats-src" \
+            --strip-components 1
+          bash "$RUNNER_TEMP/bats-src/install.sh" "$RUNNER_TEMP/bats-install"
+          echo "$RUNNER_TEMP/bats-install/bin" >> "$GITHUB_PATH"
+
       - name: Install skill-validator
         env:
           SKILL_VALIDATOR_REVISION: "be8d7501a54468f4ec1fa697c1ea3846fbb0fac6"
@@ -41,7 +110,7 @@ jobs:
           archive="skill-validator-${SKILL_VALIDATOR_REVISION}.tar.gz"
           url="https://github.com/choplin/skill-validator/archive/${SKILL_VALIDATOR_REVISION}.tar.gz"
           curl --fail --location --silent --show-error "$url" --output "$RUNNER_TEMP/$archive"
-          echo "$SKILL_VALIDATOR_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          echo "$SKILL_VALIDATOR_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 --check
           mkdir -p "$RUNNER_TEMP/skill-validator-src"
           tar --extract --gzip --file "$RUNNER_TEMP/$archive" \
             --directory "$RUNNER_TEMP/skill-validator-src" \
@@ -55,3 +124,6 @@ jobs:
 
       - name: Validate skills
         run: ./scripts/validate-skills.sh
+
+      - name: Test verb contracts
+        run: ./scripts/test-verbs.sh
