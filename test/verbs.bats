@@ -132,6 +132,18 @@ setup() {
   fi
 }
 
+@test "zsh completion registers when sourced after compinit" {
+  command -v zsh >/dev/null 2>&1 || skip 'zsh is not available'
+
+  run zsh -f -c '
+    autoload -Uz compinit
+    compinit -D
+    source "$1"
+    [[ ${_comps[zk]} == _zk ]]
+  ' zsh "$REPO_ROOT/skills/llm-wiki-init/assets/llm-wiki.zsh"
+  assert_success 'zsh completion registration'
+}
+
 @test "interactive verbs explain the missing fzf dependency" {
   local command
   for command in browse walk; do

@@ -87,8 +87,6 @@ setup_fixture() {
   for dependency in bash cmp cksum diff git jq rg zk; do
     require_command "$dependency"
   done
-  [[ $(zk --version) == 'zk 0.15.5' ]] || \
-    fail_test "expected zk 0.15.5, got $(zk --version)"
 
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   fixture_parent="${LLM_WIKI_TEST_TMPDIR:-${TMPDIR:-/tmp}}"

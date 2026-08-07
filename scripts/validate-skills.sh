@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly expected_version="v1.5.6"
+readonly expected_version="v1.6.0"
 
 if ! command -v skill-validator >/dev/null 2>&1; then
   printf 'error: skill-validator %s is required\n' "$expected_version" >&2

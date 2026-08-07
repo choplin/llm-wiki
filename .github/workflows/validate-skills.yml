@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - ".github/workflows/validate-skills.yml"
+      - "CHANGELOG.md"
+      - "README.md"
+      - "docs/note-model.md"
       - "lefthook.yml"
       - "docs/media/source/fixtures/**"
       - "scripts/**"
@@ -14,6 +17,9 @@ on:
       - main
     paths:
       - ".github/workflows/validate-skills.yml"
+      - "CHANGELOG.md"
+      - "README.md"
+      - "docs/note-model.md"
       - "lefthook.yml"
       - "docs/media/source/fixtures/**"
       - "scripts/**"
@@ -104,11 +110,11 @@ jobs:
 
       - name: Install skill-validator
         env:
-          SKILL_VALIDATOR_REVISION: "be8d7501a54468f4ec1fa697c1ea3846fbb0fac6"
-          SKILL_VALIDATOR_SHA256: "dfe492e1ad027d95eb19abc9014660ed6aafa36fcf573dd01a0c2fe1870109d9"
+          SKILL_VALIDATOR_VERSION: "1.6.0"
+          SKILL_VALIDATOR_SHA256: "5f74be7777598f15357c645c781a96354fc738eaeffa72f2447f6d0784e693fb"
         run: |
-          archive="skill-validator-${SKILL_VALIDATOR_REVISION}.tar.gz"
-          url="https://github.com/choplin/skill-validator/archive/${SKILL_VALIDATOR_REVISION}.tar.gz"
+          archive="skill-validator-v${SKILL_VALIDATOR_VERSION}.tar.gz"
+          url="https://github.com/agent-ecosystem/skill-validator/archive/refs/tags/v${SKILL_VALIDATOR_VERSION}.tar.gz"
           curl --fail --location --silent --show-error "$url" --output "$RUNNER_TEMP/$archive"
           echo "$SKILL_VALIDATOR_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 --check
           mkdir -p "$RUNNER_TEMP/skill-validator-src"

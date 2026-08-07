@@ -75,7 +75,8 @@ setup script.
    `find` / `show` / `links` / `tags` / `graph` / `new` / `archive` / `reindex`
    / `walk` / `browse` / `help`) so the user sees what is now available. The
    completion files are deployed but deliberately inactive until the user
-   sources the bash or zsh artifact; setup never edits a shell startup file.
+   sources the bash artifact, or initializes zsh completion with `compinit` and
+   then sources the zsh artifact. Setup never edits a shell startup file.
 
 Setup does **not** create or reindex notes — it only provisions config. After it
 has completed, use the capture / retrieve / distill / overview skills for note

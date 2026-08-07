@@ -223,6 +223,27 @@ notes are excluded by default; opt in when investigating history:
 LLM_WIKI_INCLUDE_ARCHIVED=1 zk find "retry"
 ```
 
+### Shell completion
+
+Initialization deploys optional completion files but does not modify shell
+startup files. To enable bash completion, source the deployed artifact:
+
+```bash
+source "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/.zk/completions/llm-wiki.bash"
+```
+
+For zsh, initialize the completion system first, then source its artifact:
+
+```zsh
+autoload -Uz compinit
+compinit
+source "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki/.zk/completions/llm-wiki.zsh"
+```
+
+Add the applicable commands to your own shell startup file to persist the
+integration. Re-running `llm-wiki-init` refreshes the deployed artifacts but
+never activates them automatically.
+
 ### Viewer configuration
 
 `zk browse` opens the selected note with the first configured viewer in this
@@ -267,25 +288,34 @@ want to deploy new templates, aliases, or completion files.
 
 ## Development
 
+The release gates require Bats 1.12.0 or later, zk, jq, ripgrep, and
+`skill-validator` v1.6.0. Install the validator with Go 1.25.5 or later:
+
+```bash
+go install github.com/agent-ecosystem/skill-validator/cmd/skill-validator@v1.6.0
+```
+
 Run the deterministic verb regression suite from the repository root:
 
 ```bash
 ./scripts/test-verbs.sh
 ```
 
-The suite requires Bats 1.12.0 or later, zk 0.15.5, jq, and ripgrep. It creates
-an isolated temporary notebook and XDG configuration, exercises the deployed
-public verb surface, and removes the fixture on exit. It does not read or write
-the user's notebook or zk configuration. Run the skill structure checks
-separately with `./scripts/validate-skills.sh`.
+The suite creates an isolated temporary notebook and XDG configuration,
+exercises the deployed public verb surface, and removes the fixture on exit. It
+does not read or write the user's notebook or zk configuration. Run the skill
+structure checks separately with `./scripts/validate-skills.sh`. These are the
+same two commands used by GitHub Actions on macOS and Linux.
 
 ## Status and limitations
 
-llm-wiki is in initial development. Command names and note contracts may still
-change.
+llm-wiki is in initial development. Before 1.0, command names and note
+contracts may change, and releases may include incompatible changes. Review the
+changelog and invoke `llm-wiki-init` explicitly after updating so the installed
+notebook configuration matches the installed skills.
 
 - `zk` and `jq` are required for normal operation.
-- The command surface is verified against zk 0.15.5.
+- The command surface has been verified with zk 0.15.6.
 - `fzf` is required only for the interactive human commands.
 - Retrieval is explicit; llm-wiki does not decide when to recall a note.
 - Initialization does not activate shell completion or modify shell startup

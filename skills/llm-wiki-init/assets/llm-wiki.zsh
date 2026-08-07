@@ -2,8 +2,9 @@
 #
 # llm-wiki completion for zsh.
 #
-# Install this file on fpath as `_zk`.  compinit discovers the
-# #compdef line and autoloads the matching function on demand.
+# Source this file after compinit, or install it on fpath as `_zk` before
+# compinit. The #compdef line supports fpath discovery; the final compdef call
+# supports direct sourcing.
 
 _zk_alias_candidates()
 {
@@ -66,3 +67,9 @@ _zk()
         return result
     fi
 }
+
+if (( ! $+functions[compdef] )); then
+    print -u2 'llm-wiki zsh completion requires compinit before sourcing'
+    return 1
+fi
+compdef _zk zk
