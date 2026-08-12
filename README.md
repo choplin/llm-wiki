@@ -20,9 +20,9 @@ while work is happening.
 - **Retrieve only what matters.** llm-wiki scans compact metadata first, then
   expands relevant notes and follows their links only when the task needs more
   context.
-- **Use it with or without the agent.** Humans and agents read the same Markdown
-  notebook and use the same zk verbs, so the knowledge remains visible and
-  usable outside an agent session.
+- **Use it with or without the agent.** Agent Skills orchestrate the same
+  Markdown notebook that humans can inspect with zk, so the knowledge remains
+  visible and usable outside an agent session.
 - **Improve the wiki, not just inspect it.** Distill changes the knowledge base
   by consolidating duplicates, refreshing stale notes, splitting oversized
   notes, and archiving retired material.
@@ -126,9 +126,9 @@ Then retrieve it:
 
 > What does the wiki know about the retry policy?
 
-The note is stored under the current Git repository's scope, tagged and linked
-to related notes, and returned by the retrieval request. You can verify the
-same result yourself:
+The note is stored under a directory for the current Git repository, grouped by
+topic, connected to related notes, and returned by the retrieval request. You
+can verify the same result yourself:
 
 ```bash
 zk find "retry"
@@ -140,46 +140,116 @@ If you already had a global zk configuration, select the notebook explicitly:
 zk -W "${XDG_DATA_HOME:-$HOME/.local/share}/llm-wiki" find "retry"
 ```
 
-Outside a Git repository, the agent proposes a scope and asks you to confirm it
-before writing.
+Outside a Git repository, the agent proposes where the knowledge belongs and
+asks you to confirm before writing.
 
-## Everyday workflows
+## Knowledge model
 
-Each workflow has one job and an explicit result.
+The model describes knowledge independently of how it is stored.
 
-| Workflow | Ask the agent | Result |
-|---|---|---|
-| **Capture** | “Capture this into the wiki.” | A scoped, tagged, linked note |
-| **Retrieve** | “What does the wiki know about X?” | Relevant notes expanded and traversed on demand |
-| **Distill** | “Distill the wiki.” | Notes consolidated, refreshed, split, or archived |
-| **Overview** | “Give me an overview of X from the wiki.” | A synthesis of the theme and its connections |
+| Concept | Meaning |
+|---|---|
+| **Note** | One reusable finding or decision |
+| **Scope** | The one home context assigned to a Note |
+| **Topic** | A loose grouping shared by Notes across Scopes |
+| **Relationship** | A specific connection from one Note to another |
+| **Evidence locator** | A durable address that can be reopened to verify a Note later |
 
-Retrieval is pull-only: llm-wiki answers explicit requests and does not inject
-notes into unrelated work.
+Scope is the only reserved classification axis. Every Note has exactly one:
+a permanent concern for an open-ended area such as a repository, a bounded
+concern for work that eventually closes and may nest under another concern, or
+the global Scope when no concern applies.
 
-## 🧭 How the knowledge model works
+Notes do not pass through maturity states. Knowledge that no longer deserves
+normal retrieval can be retired without deleting its history.
 
-llm-wiki keeps structure small enough to see and edit directly.
+## How the model is stored
 
-![The llm-wiki model: directory scope, wikilinks and tags, then distill maintenance](docs/media/knowledge-model.svg)
+The conceptual model maps to one local zk notebook of plain files and
+directories:
 
-| Concern | Representation | Why it exists |
-|---|---|---|
-| **Scope** | Directory tree | Keeps each note with the repository or bounded effort it belongs to |
-| **Relationship** | `[[wikilink]]` | Records a specific connection between notes |
-| **Topic** | Free tag | Groups related knowledge across scopes |
-| **Retirement** | Root `_archived/` directory | Preserves history without returning it in normal retrieval |
+```text
+llm-wiki/
+├── global/
+│   └── <slug>.md
+├── <permanent-concern>/
+│   ├── <slug>.md
+│   └── <bounded-concern>/
+│       └── <slug>.md
+└── _archived/
+    └── <scope-path>/
+        └── <slug>.md
+```
 
-There is no concern registry or maturity-state ladder to synchronize. Note
-quality is maintained through three distill operations:
+| Concept | Storage representation |
+|---|---|
+| Scope | A possibly nested directory path |
+| Note | One `<slug>.md` file |
+| Topic | A value in the `tags` frontmatter field |
+| Relationship | A `[[wikilink]]` reference in the Note body |
+| Evidence locator | A value in the `sources` frontmatter field |
 
-- `consolidate` merges overlapping notes;
-- `refresh` verifies and updates stale knowledge;
-- `split` replaces an oversized note with focused, linked notes.
+Storage behavior that supports the model is kept separate from those concept
+representations:
 
-Read the
-[note model and its design rationale](docs/note-model.md)
-for scope rules, source-backed refresh, archive behavior, and concern closure.
+| Storage behavior | Representation |
+|---|---|
+| Creation and maintenance footprint | The `created`, `updated`, `distilled`, and `distill_count` frontmatter fields |
+| Retirement | Move the file to `_archived/<scope-path>/<slug>.md` |
+| Searchability | zk's computed index; there is no separate service or concern registry |
+| Saved Overview | An optional human-facing navigation document, excluded from normal retrieval and not treated as a knowledge Note |
+
+Archived files remain available for explicit history requests but are excluded
+from normal retrieval. Read the
+[note model and its design rationale](docs/note-model.md) for the complete
+frontmatter contract, source verification rules, and concern closure.
+
+## Operations over the model
+
+Four independent operations act on the knowledge model. They are entry points,
+not stages that every Note must pass through.
+
+| Operation | User goal | Conceptual inputs | Effect |
+|---|---|---|---|
+| **Capture** | Preserve knowledge from the current work | Current Scope, related Notes, Topics, and known Evidence locators | Create a Note or enrich an existing one |
+| **Retrieve** | Answer from saved knowledge | A query, optionally narrowed by Scope or Topic, plus relevant Relationships | Return relevant Notes and context without writing |
+| **Overview** | Understand a theme rather than one answer | A Topic cohort and the Relationships among its Notes | Synthesize a map; save an optional navigation document only when requested |
+| **Distill** | Keep existing knowledge useful | Selected Notes, their Relationships, and their Evidence locators | Consolidate, refresh, split, or retire material |
+
+Nothing runs in the background. Retrieve may report that a Note is stale and
+suggest Distill, but it never starts maintenance itself.
+
+Distill has three primitives:
+
+| Primitive | Effect |
+|---|---|
+| `consolidate` | Merge compatible overlap into one keeper and preserve its relationships |
+| `refresh` | Verify material claims against recorded evidence, then confirm or update them; inaccurate or replaced material may be retired |
+| `split` | Replace an oversized Note with focused, related Notes |
+
+Archiving is a retirement outcome, not a fourth primitive. Closing a bounded
+concern is a composite workflow that decides which Notes move to a broader
+Scope and which retire from normal retrieval.
+
+## From intent to operation, Agent Skill, and verb
+
+For normal use, tell the agent what outcome you want. The matching Agent Skill
+implements the operation by combining zk verbs with direct Markdown edits.
+Operations and verbs are not one-to-one: Capture and Distill require judgment,
+so no single verb performs either operation by itself.
+
+| Intent | Example instruction | Operation | Agent Skill | Supporting zk verbs and edits | Writes Notes |
+|---|---|---|---|---|---|
+| Save knowledge | “Capture this finding into the wiki.” | Capture | `llm-wiki-capture` | `scan`, `new`, frontmatter/body edits, `reindex` | Yes |
+| Recall knowledge | “What does the wiki know about the retry policy?” | Retrieve | `llm-wiki-retrieve` | `scan`, `show`, `links`, `tags` | No |
+| Map a theme | “Give me an overview of reliability.” | Overview | `llm-wiki-overview` | `scan`, `tags`, `links`, `graph`; edits and `reindex` only when saving the Overview | Only when asked |
+| Maintain knowledge | “Distill the reliability notes.” | Distill | `llm-wiki-distill` | `scan`, `show`, `links`, Markdown moves/edits, `archive`, `reindex` | Yes |
+
+The verb list shows supporting commands and edits, not a complete execution
+trace. Humans can inspect the same notebook directly through the `find`,
+`show`, `links`, and `tags` aliases. The [Human access](#human-access) section
+lists the interactive commands. `llm-wiki-init` is a separate setup operation;
+it is not part of the knowledge-operation model.
 
 ## When llm-wiki fits
 
@@ -191,7 +261,7 @@ knowledge and prefer explicit control over automated recall.
 | Findings and decisions produced during ongoing work | Compiling a stable source corpus into documentation |
 | Explicit, on-demand retrieval | Proactive recall based on conversation or user state |
 | Local Markdown files managed through zk | A hosted UI, managed database, or shared service |
-| Knowledge scoped to a repository or bounded concern | Team documentation that belongs in the repository itself |
+| Knowledge with one explicit home Scope | Team documentation that belongs in the repository itself |
 
 llm-wiki has no measured page-count ceiling. If zk no longer meets the
 notebook's latency or recall needs, the Markdown files can be indexed by an
@@ -269,22 +339,13 @@ argument. In `zk browse`, closing the editor also exits the picker.
 The llm-wiki config is user-owned and is never overwritten by initialization.
 It is separate from the generated zk notebook and global configurations.
 
-## Agent Skills
+## Updating the installed skills
 
-The installed skills divide setup, writing, reading, and maintenance into
-explicit entry points.
-
-| Skill | Use it for |
-|---|---|
-| `llm-wiki-init` | Initialize the notebook or refresh its installed configuration |
-| `llm-wiki-capture` | Save a reusable finding or decision |
-| `llm-wiki-retrieve` | Reach relevant notes on demand |
-| `llm-wiki-distill` | Consolidate, refresh, split, archive, or close a concern |
-| `llm-wiki-overview` | Synthesize a theme from the note graph |
-
-Operation skills never initialize or update the notebook implicitly. After
-updating the installed skills, invoke `llm-wiki-init` deliberately when you
-want to deploy new templates, aliases, or completion files.
+`llm-wiki-init` is the setup operation; it is separate from Capture, Retrieve,
+Overview, and Distill. Those operation skills never initialize or update the
+notebook implicitly. After updating the installed skills, invoke
+`llm-wiki-init` deliberately when you want to deploy new templates, aliases, or
+completion files.
 
 ## Development
 
